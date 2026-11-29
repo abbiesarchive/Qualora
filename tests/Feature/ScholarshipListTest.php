@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Scholarship;
+use App\Models\ScholarshipStudyRequirement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -32,8 +33,7 @@ class ScholarshipListTest extends TestCase
             ->assertOk()
             ->assertSee($active->name)
             ->assertSee($active->provider)
-            ->assertSee('Search scholarships')
-            ->assertSee('Location')
+            ->assertSeeInOrder(['Search scholarships', 'Scholarship type', 'Country'])
             ->assertSee('Apply')
             ->assertSee('Minimum GPA')
             ->assertSee('Open date')
@@ -59,8 +59,47 @@ class ScholarshipListTest extends TestCase
             ->get(route('scholarships.index', ['location' => 'domestic']))
             ->assertOk()
             ->assertSee($domestic->name)
-            ->assertDontSee('Abroad Grant')
-            ->assertSee('value="domestic" selected', false);
+            ->assertDontSee('Abroad Grant');
+    }
+
+    public function test_user_can_filter_scholarships_by_multiple_countries(): void
+    {
+        $user = User::factory()->create();
+        $finland = $this->createScholarship(['name' => 'Finland Grant']);
+        $indonesia = $this->createScholarship(['name' => 'Indonesia Grant']);
+        $canada = $this->createScholarship(['name' => 'Canada Grant']);
+
+        ScholarshipStudyRequirement::create([
+            'scholarship_id' => $finland->id,
+            'study_country' => 'Finland',
+        ]);
+        ScholarshipStudyRequirement::create([
+            'scholarship_id' => $indonesia->id,
+            'study_country' => 'Indonesia',
+        ]);
+        ScholarshipStudyRequirement::create([
+            'scholarship_id' => $canada->id,
+            'study_country' => 'Canada',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('scholarships.index', ['countries' => ['Finland', 'Indonesia']]))
+            ->assertOk()
+            ->assertSee($finland->name)
+            ->assertSee($indonesia->name)
+            ->assertDontSee($canada->name)
+            ->assertSee('selectedCountries')
+            ->assertSee('Finland')
+            ->assertSee('Indonesia');
+    }
+
+    public function test_country_picker_lists_countries_without_scholarship_location_data(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertSee('Albania')
+            ->assertSee('United States');
     }
 
     public function test_closing_soon_scholarships_are_shown_at_the_top_of_the_list(): void

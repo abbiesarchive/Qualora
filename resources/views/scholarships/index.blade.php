@@ -64,21 +64,29 @@
             >{{ __('Saved') }}</a>
         </div>
 
-        <form method="GET" action="{{ route('scholarships.index') }}" class="rounded-2xl bg-white ring-1 ring-cream-dark p-4 sm:p-5">
-            <input type="hidden" name="view" value="{{ $filters['view'] ?? 'all' }}">
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <label class="sm:col-span-2">
-                    <span class="block text-sm font-medium text-ink mb-1">{{ __('Search scholarships') }}</span>
-                    <input
-                        type="search"
-                        name="search"
-                        value="{{ $filters['search'] ?? '' }}"
-                        placeholder="{{ __('Search by name or provider') }}"
-                        class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500"
-                    >
-                </label>
+        <div class="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-cream-dark sm:flex-row sm:items-end sm:p-5">
+            <label for="scholarship-search" class="block min-w-0 flex-1">
+                <span class="mb-1 block text-sm font-medium text-ink">{{ __('Search scholarships') }}</span>
+                <input
+                    id="scholarship-search"
+                    type="search"
+                    name="search"
+                    form="scholarship-filter-form"
+                    value="{{ $filters['search'] ?? '' }}"
+                    placeholder="{{ __('Search by name or provider') }}"
+                    class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500"
+                >
+            </label>
+            <button type="submit" form="scholarship-filter-form" class="inline-flex items-center justify-center rounded-full bg-aura-gradient px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                {{ __('Search') }}
+            </button>
+        </div>
 
-                <label>
+        <div class="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <form id="scholarship-filter-form" method="GET" action="{{ route('scholarships.index') }}" class="h-fit self-start rounded-2xl bg-white ring-1 ring-cream-dark p-4 sm:p-5 lg:sticky lg:top-20">
+            <input type="hidden" name="view" value="{{ $filters['view'] ?? 'all' }}">
+            <div class="space-y-4">
+                <label class="block">
                     <span class="block text-sm font-medium text-ink mb-1">{{ __('Scholarship type') }}</span>
                     <select name="type" class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500">
                         <option value="">{{ __('All types') }}</option>
@@ -87,30 +95,87 @@
                     </select>
                 </label>
 
-                <label>
-                    <span class="block text-sm font-medium text-ink mb-1">{{ __('Location') }}</span>
-                    <select name="location" class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500">
-                        <option value="">{{ __('All locations') }}</option>
-                        <option value="domestic" @selected(($filters['location'] ?? '') === 'domestic')>{{ __('Domestic') }}</option>
-                        <option value="abroad" @selected(($filters['location'] ?? '') === 'abroad')>{{ __('Abroad') }}</option>
-                    </select>
-                </label>
+                <div
+                    x-data="{
+                        countries: @js($countries),
+                        selectedCountries: @js($selectedCountries),
+                        countrySearch: '',
+                        get matchingCountries() {
+                            const query = this.countrySearch.trim().toLowerCase();
 
+                            return query
+                                ? this.countries.filter((country) => country.toLowerCase().includes(query) && !this.selectedCountries.includes(country))
+                                : [];
+                        },
+                    }"
+                >
+                    <label for="country-search" class="mb-1 block text-sm font-medium text-ink">{{ __('Country') }}</label>
+                    <div class="relative">
+                        <div class="flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-cream-dark bg-white px-3 py-2 focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500">
+                            <template x-for="selectedCountry in selectedCountries" :key="selectedCountry">
+                                <span class="inline-flex max-w-full items-center gap-2 rounded-full bg-aura-100 py-1 ps-3 pe-1 text-sm font-medium text-aura-800">
+                                    <span class="truncate" x-text="selectedCountry"></span>
+                                    <button
+                                        type="button"
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-aura-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                                        aria-label="{{ __('Remove country filter') }}"
+                                        @click="selectedCountries = selectedCountries.filter((country) => country !== selectedCountry)"
+                                    >&times;</button>
+                                </span>
+                            </template>
+                            <input
+                                id="country-search"
+                                type="search"
+                                x-model="countrySearch"
+                                x-ref="countrySearch"
+                                autocomplete="off"
+                                placeholder="{{ __('Search country') }}"
+                                class="min-w-[7rem] flex-1 border-0 bg-transparent p-0 text-sm text-ink placeholder:text-ink-soft focus:ring-0"
+                                aria-controls="country-options"
+                                :aria-expanded="countrySearch.trim().length > 0"
+                                @keydown.escape="countrySearch = ''"
+                            >
+                            <template x-for="countryValue in selectedCountries" :key="`input-${countryValue}`">
+                                <input type="hidden" name="countries[]" :value="countryValue">
+                            </template>
+                        </div>
+                        <div
+                            id="country-options"
+                            x-show="countrySearch.trim().length > 0"
+                            role="listbox"
+                            class="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-xl bg-white py-1 shadow-lg ring-1 ring-cream-dark"
+                        >
+                            <template x-for="countryOption in matchingCountries" :key="countryOption">
+                                <button
+                                    type="button"
+                                    role="option"
+                                    class="block w-full px-3 py-2 text-left text-sm text-ink hover:bg-aura-50 focus:bg-aura-50 focus:outline-none"
+                                    x-text="countryOption"
+                                    @click="selectedCountries.push(countryOption); countrySearch = ''; $nextTick(() => document.getElementById('country-search')?.focus())"
+                                ></button>
+                            </template>
+                            <p x-show="matchingCountries.length === 0" class="px-3 py-2 text-sm text-ink-soft">
+                                {{ __('No countries found') }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="mt-4 flex flex-wrap items-center gap-3">
                 <button type="submit" class="inline-flex items-center justify-center rounded-full bg-aura-gradient px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                    {{ __('Search') }}
+                    {{ __('Apply filters') }}
                 </button>
-                @if (! empty($filters['search']) || ! empty($filters['type']) || ! empty($filters['location']))
+                @if (! empty($filters['search']) || ! empty($filters['type']) || ! empty($selectedCountries) || ! empty($filters['location']))
                     <a href="{{ route('scholarships.index', ($filters['view'] ?? 'all') === 'saved' ? ['view' => 'saved'] : []) }}" class="text-sm font-semibold text-brand-700 hover:text-brand-900">{{ __('Clear filters') }}</a>
                 @endif
-                <p class="text-sm text-ink-soft sm:ms-auto">
-                    {{ trans_choice('{1} :count scholarship found|[0,*] :count scholarships found', $scholarships->total()) }}
-                </p>
             </div>
         </form>
 
+        <div>
+            <p class="mb-4 text-sm text-ink-soft">
+                {{ trans_choice('{1} :count scholarship found|[0,*] :count scholarships found', $scholarships->total()) }}
+            </p>
         @if ($scholarships->isNotEmpty())
             <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-stretch">
                 @foreach ($scholarships as $scholarship)
@@ -229,5 +294,7 @@
                 </p>
             </section>
         @endif
+        </div>
+        </div>
     </div>
 </x-app-layout>
