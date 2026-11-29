@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scholarship;
+use App\Models\ScholarshipStudyRequirement;
 use App\Services\EligibilityService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,9 +16,29 @@ class ScholarshipController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', 'in:full,partial'],
             'category' => ['nullable', 'string', 'max:50'],
+            'country' => ['nullable', 'string', 'max:100'],
+            'countries' => ['nullable', 'array'],
+            'countries.*' => ['required', 'string', 'max:100'],
             'location' => ['nullable', 'in:domestic,abroad'],
             'view' => ['nullable', 'in:all,saved'],
         ]);
+
+        $selectedCountries = $filters['countries'] ?? [];
+        if (! empty($filters['country'])) {
+            $selectedCountries[] = $filters['country'];
+        }
+        $selectedCountries = array_values(array_unique($selectedCountries));
+
+        $countries = array_values(array_unique(array_merge(
+            config('countries', []),
+            ScholarshipStudyRequirement::query()
+                ->whereNotNull('study_country')
+                ->where('study_country', '!=', '')
+                ->distinct()
+                ->pluck('study_country')
+                ->all(),
+        )));
+        sort($countries, SORT_NATURAL | SORT_FLAG_CASE);
 
         $closingSoon = Scholarship::query()
             ->where('is_active', true)
@@ -52,6 +73,9 @@ class ScholarshipController extends Controller
             ->when($filters['category'] ?? null, function ($query, string $category) {
                 $query->where('scholarship_category', $category);
             })
+            ->when($selectedCountries !== [], function ($query) use ($selectedCountries) {
+                $query->whereHas('studyRequirements', fn ($query) => $query->whereIn('study_country', $selectedCountries));
+            })
             ->when($filters['location'] ?? null, function ($query, string $location) {
                 $query->where('is_abroad', $location === 'abroad');
             })
@@ -66,6 +90,8 @@ class ScholarshipController extends Controller
         return view('scholarships.index', [
             'scholarships' => $scholarships,
             'filters' => $filters,
+            'selectedCountries' => $selectedCountries,
+            'countries' => $countries,
             'closingSoon' => $closingSoon,
         ]);
     }
