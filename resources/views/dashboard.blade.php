@@ -35,30 +35,31 @@
             </div>
 
             @if ($missing->isNotEmpty())
-                <div class="mt-3">
-                    <ul class="flex flex-wrap items-center gap-2">
-                        <li class="text-sm text-ink-soft">{{ __('Not added yet:') }}</li>
-                        @foreach ($missing as $label)
-                            <li class="rounded-full bg-aura-100 text-aura-700 text-xs font-medium px-3 py-1">
-                                {{ __($label) }}</li>
-                        @endforeach
-                    </ul>
-                    <p class="mt-2 text-xs text-ink-soft">{{ __("Rules we can't check yet stay \"unknown\", never failed.") }}</p>
+                <div class="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                        <ul class="flex flex-wrap items-center gap-2">
+                            <li class="text-sm text-ink-soft">{{ __('Not added yet:') }}</li>
+                            @foreach ($missing as $label)
+                                <li class="rounded-full bg-aura-100 text-aura-700 text-xs font-medium px-3 py-1">
+                                    {{ __($label) }}</li>
+                            @endforeach
+                        </ul>
+                        <p class="mt-2 text-xs text-ink-soft">{{ __("Rules we can't check yet stay \"unknown\", never failed.") }}</p>
+                    </div>
+                    <a href="{{ route('profile.edit') }}"
+                        class="inline-flex shrink-0 items-center justify-center self-start px-5 py-2.5 bg-aura-gradient rounded-full font-semibold text-sm text-white shadow-sm shadow-brand-500/30 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:ring-offset-white sm:self-center">
+                        {{ $hasProfile ? __('Update my skills') : __('Add my skills') }}
+                    </a>
+                </div>
+            @else
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-sm text-sage-800">{{ __('All set. Nothing is missing.') }}</p>
+                    <a href="{{ route('profile.edit') }}"
+                    class="inline-flex items-center justify-center px-5 py-2.5 bg-aura-gradient rounded-full font-semibold text-sm text-white shadow-sm shadow-brand-500/30 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:ring-offset-white">
+                        {{ $hasProfile ? __('Update my skills') : __('Add my skills') }}
+                    </a>
                 </div>
             @endif
-
-            <div @class([
-                'mt-4 flex justify-end' => $missing->isNotEmpty(),
-                'mt-3 flex flex-wrap items-center justify-between gap-3' => $missing->isEmpty(),
-            ])>
-                @if ($missing->isEmpty())
-                    <p class="text-sm text-sage-800">{{ __('All set. Nothing is missing.') }}</p>
-                @endif
-                <a href="{{ route('profile.edit') }}"
-                    class="inline-flex items-center justify-center px-5 py-2.5 bg-aura-gradient rounded-full font-semibold text-sm text-white shadow-sm shadow-brand-500/30 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:ring-offset-white">
-                    {{ $hasProfile ? __('Update my skills') : __('Add my skills') }}
-                </a>
-            </div>
         </section>
 
         <div class="mt-4 grid gap-4 sm:grid-cols-3">
