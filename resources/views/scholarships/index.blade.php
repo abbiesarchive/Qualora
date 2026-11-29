@@ -64,21 +64,28 @@
             >{{ __('Saved') }}</a>
         </div>
 
+        <div class="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-cream-dark sm:flex-row sm:items-end sm:p-5">
+            <label for="scholarship-search" class="block min-w-0 flex-1">
+                <span class="mb-1 block text-sm font-medium text-ink">{{ __('Search scholarships') }}</span>
+                <input
+                    id="scholarship-search"
+                    type="search"
+                    name="search"
+                    form="scholarship-filter-form"
+                    value="{{ $filters['search'] ?? '' }}"
+                    placeholder="{{ __('Search by name or provider') }}"
+                    class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500"
+                >
+            </label>
+            <button type="submit" form="scholarship-filter-form" class="inline-flex items-center justify-center rounded-full bg-aura-gradient px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                {{ __('Search') }}
+            </button>
+        </div>
+
         <div class="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <form method="GET" action="{{ route('scholarships.index') }}" class="h-fit rounded-2xl bg-white ring-1 ring-cream-dark p-4 sm:p-5">
+        <form id="scholarship-filter-form" method="GET" action="{{ route('scholarships.index') }}" class="h-fit self-start rounded-2xl bg-white ring-1 ring-cream-dark p-4 sm:p-5 lg:sticky lg:top-20">
             <input type="hidden" name="view" value="{{ $filters['view'] ?? 'all' }}">
             <div class="space-y-4">
-                <label class="block">
-                    <span class="block text-sm font-medium text-ink mb-1">{{ __('Search scholarships') }}</span>
-                    <input
-                        type="search"
-                        name="search"
-                        value="{{ $filters['search'] ?? '' }}"
-                        placeholder="{{ __('Search by name or provider') }}"
-                        class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500"
-                    >
-                </label>
-
                 <label class="block">
                     <span class="block text-sm font-medium text-ink mb-1">{{ __('Scholarship type') }}</span>
                     <select name="type" class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500">
@@ -157,7 +164,7 @@
 
             <div class="mt-4 flex flex-wrap items-center gap-3">
                 <button type="submit" class="inline-flex items-center justify-center rounded-full bg-aura-gradient px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                    {{ __('Search') }}
+                    {{ __('Apply filters') }}
                 </button>
                 @if (! empty($filters['search']) || ! empty($filters['type']) || ! empty($selectedCountries) || ! empty($filters['location']))
                     <a href="{{ route('scholarships.index', ($filters['view'] ?? 'all') === 'saved' ? ['view' => 'saved'] : []) }}" class="text-sm font-semibold text-brand-700 hover:text-brand-900">{{ __('Clear filters') }}</a>
