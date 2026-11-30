@@ -470,5 +470,13 @@
     "Results": "Pengumuman",
     ":met of :total requirements met": ":met dari :total persyaratan terpenuhi",
     "{1} :count thing to check|[2,*] :count things to check": "{1} :count hal untuk dicek|[2,*] :count hal untuk dicek",
-    "match": "cocok"
+    "match": "cocok",
+    "The more you add, the better we can match you. Every field is optional.": "Semakin lengkap profilmu, semakin tepat kami mencocokkan beasiswa. Semua kolom bersifat opsional.",
+    "Profile complete": "Profil lengkap",
+    "{0} No languages yet|{1} :count language|[2,*] :count languages": "{0} Belum ada bahasa|{1} :count bahasa|[2,*] :count bahasa",
+    "{0} no experiences yet|{1} :count experience|[2,*] :count experiences": "{0} belum ada pengalaman|{1} :count pengalaman|[2,*] :count pengalaman",
+    "Account settings": "Pengaturan akun",
+    "Your sign-in details and password. You can delete your account and all its data at any time.": "Detail masuk dan kata sandimu. Kamu bisa menghapus akun beserta semua datanya kapan saja.",
+    "Signed in as": "Masuk sebagai",
+    "Member since :date": "Anggota sejak :date"
 }

@@ -9,7 +9,7 @@ use Illuminate\View\View;
 class DashboardController extends Controller
 {
     /** Eligibility fields that count toward profile completeness (label => column). */
-    private const PROFILE_FIELDS = [
+    public const PROFILE_FIELDS = [
         'GPA' => 'gpa',
         'Semester' => 'semester',
         'Major' => 'major',
