@@ -85,6 +85,7 @@ class PreferenceMatchService
 
         $fields = $this->studyRequirements($s)
             ->pluck('study_field_category')
+            ->push($s->study_field_category)
             ->map(fn ($f) => trim((string) $f))
             ->filter()
             ->unique()
@@ -128,6 +129,7 @@ class PreferenceMatchService
 
         $countries = $this->studyRequirements($s)
             ->pluck('study_country')
+            ->push($s->study_country)
             ->map(fn ($c) => trim((string) $c))
             ->filter()
             ->unique()

@@ -19,6 +19,7 @@ class Scholarship extends Model
             'min_gpa' => 'decimal:2',
             'min_semester' => 'integer',
             'max_semester' => 'integer',
+            'min_age' => 'integer',
             'max_age' => 'integer',
             'requires_financial_need' => 'boolean',
             'majors' => 'array',

@@ -21,8 +21,15 @@ class EligibilityService
     /** A GPA shortfall up to this much counts as a near miss. */
     public const GPA_NEAR_MISS = 0.15;
 
-    /** Rules about the scholarship itself, not the student. */
-    private const SCHOLARSHIP_RULES = ['is_active', 'deadline'];
+    /** Qualora is for enrolled S1 students; these words in a scholarship's level mean S1 students fit. */
+    private const UNDERGRADUATE_LEVEL = '/\b(s1|d4|sarjana|bachelor\'?s?|undergraduate)\b/i';
+
+    /**
+     * Rules left out of "X of Y requirements met": the first two are about the
+     * scholarship itself, and level is the same for every Qualora user (S1).
+     * They still count toward the status.
+     */
+    private const SCHOLARSHIP_RULES = ['is_active', 'deadline', 'level'];
 
     public const ELIGIBLE = 'eligible';
 
@@ -43,6 +50,7 @@ class EligibilityService
         $checks = array_values(array_filter([
             $this->activeCheck($scholarship),
             $this->deadlineCheck($scholarship),
+            $this->levelCheck($scholarship),
             $this->gpaCheck($profile, $scholarship),
             $this->semesterCheck($profile, $scholarship),
             $this->ageCheck($profile, $scholarship),
@@ -149,6 +157,24 @@ class EligibilityService
             passed: $open,
             detail: $open ? __('The deadline is :date.', ['date' => $date]) : __('The deadline passed on :date.', ['date' => $date]),
         );
+    }
+
+    /**
+     * Every Qualora user is an enrolled S1 student, so this compares the scholarship's
+     * stated level with S1. A level that does not mention S1 (or an equivalent) fails.
+     */
+    private function levelCheck(Scholarship $s): ?array
+    {
+        if ($this->blank($s->level)) {
+            return null;
+        }
+
+        $level = trim($s->level);
+        $ok = (bool) preg_match(self::UNDERGRADUATE_LEVEL, $level);
+
+        return $this->makeCheck('level', __('Degree level'), $level, 'S1', $ok, $ok
+            ? __('Open to S1 students like you.')
+            : __('This scholarship is for :level students, and Qualora is for S1 students.', ['level' => $level]));
     }
 
     private function gpaCheck(?Profile $p, Scholarship $s): ?array

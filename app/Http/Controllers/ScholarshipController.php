@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Scholarship;
 use App\Models\ScholarshipStudyRequirement;
 use App\Services\EligibilityService;
+use App\Services\FitNoteService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
@@ -62,7 +63,7 @@ class ScholarshipController extends Controller
                 $query->whereNull('deadline')
                     ->orWhereDate('deadline', '>=', today());
             })
-            ->with(['eligibility', 'benefitsList', 'studyRequirements'])
+            ->with(['eligibility', 'benefitsList', 'studyRequirements', 'documentsList'])
             ->when(($filters['view'] ?? 'all') === 'saved', function ($query) use ($request) {
                 $query->whereHas('savedBy', fn ($query) => $query->where('user_id', $request->user()->getKey()));
             })
@@ -117,7 +118,7 @@ class ScholarshipController extends Controller
         ]);
     }
 
-    public function show(Request $request, Scholarship $scholarship, EligibilityService $eligibilityService): View
+    public function show(Request $request, Scholarship $scholarship, EligibilityService $eligibilityService, FitNoteService $fitNotes): View
     {
         $scholarship->load([
             'eligibility',
@@ -142,6 +143,9 @@ class ScholarshipController extends Controller
             'userApplication' => $userApplication,
             'match' => $match,
             'hasProfile' => $profile !== null,
+            // Cached AI note only; the AI is never called on page load.
+            'fitNote' => $fitNotes->cached($user, $scholarship),
+            'hasExperiences' => $profile !== null && $profile->experiences()->exists(),
         ]);
     }
 }
