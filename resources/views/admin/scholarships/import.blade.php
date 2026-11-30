@@ -7,7 +7,7 @@
         $list = fn ($v) => is_array($v) ? implode("\n", $v) : $v;
     @endphp
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-16" x-data="{ loading: false }">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-16" x-data="{ loading: false }">
         <a href="{{ route('admin.scholarships.index') }}" class="text-sm font-semibold text-brand-700 hover:text-brand-900">&larr; Back to scholarships</a>
         <h1 class="mt-4 font-display text-3xl font-semibold tracking-tight">Import scholarships with AI</h1>
         <p class="mt-2 max-w-3xl text-ink-soft">

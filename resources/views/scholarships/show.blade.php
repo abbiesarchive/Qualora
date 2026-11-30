@@ -2,7 +2,7 @@
     <x-slot name="title">{{ $scholarship->name }}</x-slot>
     <div data-live-page="scholarship" data-scholarship-id="{{ $scholarship->id }}" hidden></div>
 
-    <div x-data="{ openTrackModal: false }" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
+    <div x-data="{ openTrackModal: false }" class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
         {{-- Flash Status Message --}}
         @if (session('status'))
             <div class="mb-6 rounded-2xl bg-sage-50 border border-sage-200 p-4 text-sm font-medium text-sage-900 flex items-center justify-between">
@@ -27,7 +27,9 @@
         </div>
 
         {{-- MAIN HERO CARD (SEPERTI SKETSA GAMBAR) --}}
-        <article class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm">
+        {{-- Wide screens: title on the left, deadline + actions panel on the right (lines up with the columns below). --}}
+        <article class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
+            <div class="min-w-0">
             {{-- 1. Top Badges (Left) & Bookmark (Right) --}}
             <div class="flex items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2">
@@ -66,8 +68,12 @@
                 {{ $scholarship->description ?? $scholarship->benefits ?? __('A higher education scholarship program for outstanding undergraduate students.') }}
             </p>
 
-            {{-- 4. Full-width divider line --}}
-            <hr class="my-6 border-cream-dark">
+            </div>
+
+            {{-- 4. Divider on small screens; on wide screens the panel sits to the right instead --}}
+            <hr class="my-6 border-cream-dark lg:hidden">
+
+            <div class="lg:rounded-2xl lg:bg-cream lg:p-6">
 
             {{-- 5. Countdown text ("25 days remaining") --}}
             <div>
@@ -141,299 +147,307 @@
                     </button>
                 @endif
             </div>
+            </div>
         </article>
 
         {{-- DETAIL SECTIONS BELOW THE HERO CARD --}}
 
-        {{-- 1. HOW YOUR PROFILE MATCHES (from EligibilityService, never from AI) --}}
-        @php
-            $headline = match ($match['status']) {
-                'eligible' => [__('You may be eligible'), 'bg-sage-100 text-sage-800'],
-                'almost' => [__('Almost there'), 'bg-aura-100 text-aura-800'],
-                default => [__('Not a match yet'), 'bg-clay-100 text-clay-800'],
-            };
-        @endphp
-        <section class="mt-10 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" aria-labelledby="match-heading">
-            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-                <div>
-                    <h2 id="match-heading" class="font-display text-xl font-bold text-ink">{{ __('How your profile matches') }}</h2>
-                    <p class="text-xs text-ink-soft mt-0.5">
-                        {{ __(':met of :total requirements met.', ['met' => $match['met'], 'total' => $match['total']]) }} {{ __('Always verify on the official site, this is not a guarantee.') }}
-                    </p>
-                </div>
-                <div class="flex items-center gap-3">
-                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $headline[1] }}">{{ $headline[0] }}</span>
-                    @if (! $hasProfile)
-                        <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-brand-700 hover:underline">
-                            {{ __('Add my details') }} &rarr;
-                        </a>
-                    @endif
-                </div>
-            </div>
-
-            <ul class="grid gap-3 sm:grid-cols-2">
-                @foreach ($match['checks'] as $check)
-                    @php
-                        $state = match (true) {
-                            $check['passed'] === true => [__('Met'), 'bg-sage-100 text-sage-800', 'border-sage-200 bg-sage-50/50'],
-                            $check['passed'] === false && $check['near_miss'] => [__('Almost'), 'bg-aura-100 text-aura-800', 'border-aura-200 bg-aura-50/50'],
-                            $check['passed'] === false => [__('Not met'), 'bg-clay-100 text-clay-800', 'border-clay-200 bg-clay-50/50'],
-                            default => [__('Add your data'), 'bg-cream-dark text-ink-soft', 'border-cream-dark bg-white'],
-                        };
-                    @endphp
-                    <li class="rounded-2xl border p-4 flex items-start justify-between gap-3 {{ $state[2] }}">
-                        <div>
-                            <p class="text-xs font-semibold text-ink-soft">{{ $check['label'] }}</p>
-                            @if (! empty($check['items']))
-                                <p class="text-sm font-bold text-ink mt-0.5">{{ __('Accepted majors') }}</p>
-                                <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm font-medium text-ink">
-                                    @foreach ($check['items'] as $item)
-                                        <li>{{ $item }}</li>
-                                    @endforeach
-                                </ul>
-                            @else
-                                <p class="text-sm font-bold text-ink mt-0.5">{{ $check['requirement'] }}</p>
-                            @endif
-                            <p class="text-xs mt-1 text-ink-soft">{{ $check['detail'] }}</p>
-                        </div>
-                        <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold {{ $state[1] }}">{{ $state[0] }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-
-        {{-- 2. SCHOLARSHIP BENEFITS --}}
-        @if ($scholarship->benefitsList->isNotEmpty() || $scholarship->benefits)
-            <section class="mt-8 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm">
-                <h2 class="font-display text-xl font-bold text-ink mb-4">{{ __('Scholarship Benefits & Coverage') }}</h2>
-                @if ($scholarship->benefitsList->isNotEmpty())
-                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        @foreach ($scholarship->benefitsList as $benefit)
-                            <div class="rounded-2xl bg-cream/40 p-4 border border-cream-dark">
-                                <span class="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-aura-800 border border-cream-dark">
-                                    {{ __($benefit->benefit_type) }}
-                                </span>
-                                <h3 class="font-semibold text-sm text-ink mt-2">{{ $benefit->benefit_name }}</h3>
-                                @if ($benefit->amount)
-                                    <p class="text-xs font-bold text-brand-700 mt-1">
-                                        {{ $benefit->currency }} {{ number_format($benefit->amount, 0, ',', '.') }}
-                                    </p>
-                                @endif
-                                @if ($benefit->benefit_description)
-                                    <p class="text-xs text-ink-soft mt-1">{{ $benefit->benefit_description }}</p>
-                                @endif
-                            </div>
-                        @endforeach
+        {{-- Wide screens: main details on the left, quick facts (benefits, timeline, contact) on the right. --}}
+        <div class="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem]">
+            <div class="min-w-0 space-y-8">
+            {{-- 1. HOW YOUR PROFILE MATCHES (from EligibilityService, never from AI) --}}
+            @php
+                $headline = match ($match['status']) {
+                    'eligible' => [__('You may be eligible'), 'bg-sage-100 text-sage-800'],
+                    'almost' => [__('Almost there'), 'bg-aura-100 text-aura-800'],
+                    default => [__('Not a match yet'), 'bg-clay-100 text-clay-800'],
+                };
+            @endphp
+            <section class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" aria-labelledby="match-heading">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                    <div>
+                        <h2 id="match-heading" class="font-display text-xl font-bold text-ink">{{ __('How your profile matches') }}</h2>
+                        <p class="text-xs text-ink-soft mt-0.5">
+                            {{ __(':met of :total requirements met.', ['met' => $match['met'], 'total' => $match['total']]) }} {{ __('Always verify on the official site, this is not a guarantee.') }}
+                        </p>
                     </div>
+                    <div class="flex items-center gap-3">
+                        <span class="rounded-full px-3 py-1 text-xs font-bold {{ $headline[1] }}">{{ $headline[0] }}</span>
+                        @if (! $hasProfile)
+                            <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-brand-700 hover:underline">
+                                {{ __('Add my details') }} &rarr;
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                <ul class="grid gap-3 sm:grid-cols-2">
+                    @foreach ($match['checks'] as $check)
+                        @php
+                            $state = match (true) {
+                                $check['passed'] === true => [__('Met'), 'bg-sage-100 text-sage-800', 'border-sage-200 bg-sage-50/50'],
+                                $check['passed'] === false && $check['near_miss'] => [__('Almost'), 'bg-aura-100 text-aura-800', 'border-aura-200 bg-aura-50/50'],
+                                $check['passed'] === false => [__('Not met'), 'bg-clay-100 text-clay-800', 'border-clay-200 bg-clay-50/50'],
+                                default => [__('Add your data'), 'bg-cream-dark text-ink-soft', 'border-cream-dark bg-white'],
+                            };
+                        @endphp
+                        <li class="rounded-2xl border p-4 flex items-start justify-between gap-3 {{ $state[2] }}">
+                            <div>
+                                <p class="text-xs font-semibold text-ink-soft">{{ $check['label'] }}</p>
+                                @if (! empty($check['items']))
+                                    <p class="text-sm font-bold text-ink mt-0.5">{{ __('Accepted majors') }}</p>
+                                    <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm font-medium text-ink">
+                                        @foreach ($check['items'] as $item)
+                                            <li>{{ $item }}</li>
+                                        @endforeach
+                                    </ul>
+                                @else
+                                    <p class="text-sm font-bold text-ink mt-0.5">{{ $check['requirement'] }}</p>
+                                @endif
+                                <p class="text-xs mt-1 text-ink-soft">{{ $check['detail'] }}</p>
+                            </div>
+                            <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold {{ $state[1] }}">{{ $state[0] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+
+            {{-- AI EXPLANATION (stored scholarship data only; generated on button click, then cached) --}}
+            <section id="ai-explanation" class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ loading: false }">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-display text-xl font-bold text-ink">{{ __('Explained simply') }}</h2>
+                        <p class="text-xs text-ink-soft">{{ __('AI-written summary based only on the details above. It does not decide whether you qualify.') }}</p>
+                    </div>
+                </div>
+
+                @if (session('ai_error'))
+                    <p class="mt-4 rounded-2xl bg-clay-50 p-3 text-sm text-clay-800" role="alert">{{ session('ai_error') }}</p>
+                @endif
+
+                @if ($scholarship->ai_explanation)
+                    <p class="mt-4 text-sm leading-relaxed text-ink whitespace-pre-line">{{ $scholarship->ai_explanation }}</p>
+
+                    @if (is_array($scholarship->ai_checklist) && $scholarship->ai_checklist)
+                        <h3 class="mt-5 text-sm font-bold text-ink">{{ __('Suggested steps') }}</h3>
+                        <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-soft">
+                            @foreach ($scholarship->ai_checklist as $step)
+                                <li>{{ $step }}</li>
+                            @endforeach
+                        </ol>
+                    @endif
+
+                    <p class="mt-4 text-xs text-ink-soft">{{ __('AI-generated. Please verify every detail on the official site.') }}</p>
                 @else
-                    <p class="text-sm whitespace-pre-line text-ink-soft">{{ $scholarship->benefits }}</p>
+                    <form method="POST" action="{{ route('ai.explain') }}" class="mt-4" @submit="loading = true">
+                        @csrf
+                        <input type="hidden" name="scholarship_id" value="{{ $scholarship->id }}">
+                        <button type="submit" x-bind:disabled="loading"
+                            class="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60">
+                            <span x-show="!loading">{{ __('Explain this scholarship') }}</span>
+                            <span x-show="loading" x-cloak>{{ __('Writing your explanation') }}</span>
+                        </button>
+                    </form>
                 @endif
             </section>
-        @endif
 
-        {{-- AI EXPLANATION (stored scholarship data only; generated on button click, then cached) --}}
-        <section id="ai-explanation" class="mt-8 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ loading: false }">
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h2 class="font-display text-xl font-bold text-ink">{{ __('Explained simply') }}</h2>
-                    <p class="text-xs text-ink-soft">{{ __('AI-written summary based only on the details above. It does not decide whether you qualify.') }}</p>
-                </div>
-            </div>
+            {{-- AI FIT NOTE (this student's own experience vs the written requirements; button click only, cached per student) --}}
+            <section id="ai-fit-note" class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ loading: false }">
+                <h2 class="font-display text-xl font-bold text-ink">{{ __('How your experience fits') }}</h2>
+                <p class="text-xs text-ink-soft">{{ __('AI-written hints linking your experiences to the written requirements. They may help your application, but they do not decide whether you qualify.') }}</p>
 
-            @if (session('ai_error'))
-                <p class="mt-4 rounded-2xl bg-clay-50 p-3 text-sm text-clay-800" role="alert">{{ session('ai_error') }}</p>
-            @endif
-
-            @if ($scholarship->ai_explanation)
-                <p class="mt-4 text-sm leading-relaxed text-ink whitespace-pre-line">{{ $scholarship->ai_explanation }}</p>
-
-                @if (is_array($scholarship->ai_checklist) && $scholarship->ai_checklist)
-                    <h3 class="mt-5 text-sm font-bold text-ink">{{ __('Suggested steps') }}</h3>
-                    <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-soft">
-                        @foreach ($scholarship->ai_checklist as $step)
-                            <li>{{ $step }}</li>
-                        @endforeach
-                    </ol>
+                @if (session('fit_note_error'))
+                    <p class="mt-4 rounded-2xl bg-clay-100 p-3 text-sm text-clay-800" role="alert">{{ session('fit_note_error') }}</p>
                 @endif
 
-                <p class="mt-4 text-xs text-ink-soft">{{ __('AI-generated. Please verify every detail on the official site.') }}</p>
-            @else
-                <form method="POST" action="{{ route('ai.explain') }}" class="mt-4" @submit="loading = true">
-                    @csrf
-                    <input type="hidden" name="scholarship_id" value="{{ $scholarship->id }}">
-                    <button type="submit" x-bind:disabled="loading"
-                        class="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60">
-                        <span x-show="!loading">{{ __('Explain this scholarship') }}</span>
-                        <span x-show="loading" x-cloak>{{ __('Writing your explanation') }}</span>
-                    </button>
-                </form>
-            @endif
-        </section>
+                @if ($fitNote)
+                    <p class="mt-4 text-sm leading-relaxed text-ink">{{ $fitNote['summary'] }}</p>
 
-        {{-- AI FIT NOTE (this student's own experience vs the written requirements; button click only, cached per student) --}}
-        <section id="ai-fit-note" class="mt-8 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ loading: false }">
-            <h2 class="font-display text-xl font-bold text-ink">{{ __('How your experience fits') }}</h2>
-            <p class="text-xs text-ink-soft">{{ __('AI-written hints linking your experiences to the written requirements. They may help your application, but they do not decide whether you qualify.') }}</p>
+                    @if ($fitNote['connections'])
+                        <ul class="mt-4 space-y-3">
+                            @foreach ($fitNote['connections'] as $connection)
+                                <li class="rounded-2xl bg-cream p-4 text-sm">
+                                    <p class="text-xs text-ink-soft">{{ __('Requirement') }}: <span class="font-semibold text-ink">“{{ $connection['requirement'] }}”</span></p>
+                                    <p class="mt-1 text-xs text-ink-soft">{{ __('Your experience') }}: <span class="font-semibold text-ink">{{ $connection['experience'] }}</span></p>
+                                    <p class="mt-2 text-ink">{{ $connection['note'] }}</p>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
 
-            @if (session('fit_note_error'))
-                <p class="mt-4 rounded-2xl bg-clay-100 p-3 text-sm text-clay-800" role="alert">{{ session('fit_note_error') }}</p>
-            @endif
+                    @if ($fitNote['gaps'])
+                        <h3 class="mt-5 text-sm font-bold text-ink">{{ __('Worth working on') }}</h3>
+                        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">
+                            @foreach ($fitNote['gaps'] as $gap)
+                                <li>{{ $gap }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
 
-            @if ($fitNote)
-                <p class="mt-4 text-sm leading-relaxed text-ink">{{ $fitNote['summary'] }}</p>
+                    <p class="mt-4 text-xs text-ink-soft">{{ __('AI-generated. Please verify every detail on the official site.') }}</p>
+                @endif
 
-                @if ($fitNote['connections'])
-                    <ul class="mt-4 space-y-3">
-                        @foreach ($fitNote['connections'] as $connection)
-                            <li class="rounded-2xl bg-cream p-4 text-sm">
-                                <p class="text-xs text-ink-soft">{{ __('Requirement') }}: <span class="font-semibold text-ink">“{{ $connection['requirement'] }}”</span></p>
-                                <p class="mt-1 text-xs text-ink-soft">{{ __('Your experience') }}: <span class="font-semibold text-ink">{{ $connection['experience'] }}</span></p>
-                                <p class="mt-2 text-ink">{{ $connection['note'] }}</p>
+                @if (! $hasExperiences)
+                    <p class="mt-4 text-sm text-ink-soft">
+                        {{ __('Add your organizations, achievements or work experience to your profile to get this note.') }}
+                        <a href="{{ route('profile.edit') }}" class="font-semibold text-brand-700 hover:text-brand-900">{{ __('Go to my profile') }}</a>
+                    </p>
+                @elseif (! $fitNote || $fitNote['stale'])
+                    @if ($fitNote)
+                        <p class="mt-4 text-xs text-ink-soft">{{ __('Your profile or this scholarship changed since this note was written.') }}</p>
+                    @endif
+                    <form method="POST" action="{{ route('ai.fit-note') }}" class="mt-4" @submit="loading = true">
+                        @csrf
+                        <input type="hidden" name="scholarship_id" value="{{ $scholarship->id }}">
+                        <button type="submit" x-bind:disabled="loading"
+                            class="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60">
+                            <span x-show="!loading">{{ $fitNote ? __('Update my note') : __('See how my experience fits') }}</span>
+                            <span x-show="loading" x-cloak>{{ __('Writing your note') }}</span>
+                        </button>
+                        <p class="mt-2 text-xs text-ink-soft">{{ __('When you click, your major, semester, experiences and language scores (not your name, email or finances) are sent to Google Gemini to write this note. It is saved to your account and deleted with it.') }}</p>
+                    </form>
+                @endif
+            </section>
+
+            {{-- 3. REQUIRED DOCUMENT CHECKLIST --}}
+            <section class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ checkedDocs: {} }">
+                <div class="flex items-center justify-between mb-2">
+                    <div>
+                        <h2 class="font-display text-xl font-bold text-ink">{{ __('Application Document Checklist') }}</h2>
+                        <p class="text-xs text-ink-soft">{{ __('Check off documents you have ready before applying on the official website.') }}</p>
+                    </div>
+                </div>
+
+                @if ($scholarship->documentsList->isNotEmpty())
+                    <div class="mt-4 space-y-2">
+                        @foreach ($scholarship->documentsList as $doc)
+                            <label class="flex items-start gap-3 rounded-2xl border border-cream-dark p-3.5 hover:bg-cream/30 transition cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    x-model="checkedDocs[{{ $doc->id }}]"
+                                    class="mt-1 rounded border-cream-dark text-brand-600 focus:ring-brand-500"
+                                >
+                                <div class="flex-1 text-xs">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-semibold text-sm text-ink" :class="{ 'line-through text-ink-soft': checkedDocs[{{ $doc->id }}] }">
+                                            {{ $doc->document_name }}
+                                        </span>
+                                        @if ($doc->is_required)
+                                            <span class="rounded bg-clay-50 px-1.5 py-0.5 text-[10px] font-bold text-clay-700">{{ __('Required') }}</span>
+                                        @endif
+                                    </div>
+                                    @if ($doc->document_description)
+                                        <p class="text-ink-soft mt-0.5">{{ $doc->document_description }}</p>
+                                    @endif
+                                </div>
+                                @if ($doc->template_url)
+                                    <a href="{{ $doc->template_url }}" target="_blank" class="shrink-0 text-xs font-semibold text-brand-700 hover:underline">
+                                        {{ __('Download Template') }} &rarr;
+                                    </a>
+                                @endif
+                            </label>
+                        @endforeach
+                    </div>
+                @elseif ($scholarship->required_documents)
+                    <ul class="mt-4 space-y-2">
+                        @foreach ($scholarship->required_documents as $idx => $doc)
+                            <li class="flex items-center gap-3 rounded-2xl border border-cream-dark p-3 text-xs">
+                                <input type="checkbox" class="rounded border-cream-dark text-brand-600 focus:ring-brand-500">
+                                <span class="font-medium text-ink">{{ $doc }}</span>
                             </li>
                         @endforeach
                     </ul>
+                @else
+                    <p class="text-sm text-ink-soft mt-3">{{ __("Please check the organizer's official website for the complete list of required documents.") }}</p>
                 @endif
-
-                @if ($fitNote['gaps'])
-                    <h3 class="mt-5 text-sm font-bold text-ink">{{ __('Worth working on') }}</h3>
-                    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">
-                        @foreach ($fitNote['gaps'] as $gap)
-                            <li>{{ $gap }}</li>
-                        @endforeach
-                    </ul>
-                @endif
-
-                <p class="mt-4 text-xs text-ink-soft">{{ __('AI-generated. Please verify every detail on the official site.') }}</p>
-            @endif
-
-            @if (! $hasExperiences)
-                <p class="mt-4 text-sm text-ink-soft">
-                    {{ __('Add your organizations, achievements or work experience to your profile to get this note.') }}
-                    <a href="{{ route('profile.edit') }}" class="font-semibold text-brand-700 hover:text-brand-900">{{ __('Go to my profile') }}</a>
-                </p>
-            @elseif (! $fitNote || $fitNote['stale'])
-                @if ($fitNote)
-                    <p class="mt-4 text-xs text-ink-soft">{{ __('Your profile or this scholarship changed since this note was written.') }}</p>
-                @endif
-                <form method="POST" action="{{ route('ai.fit-note') }}" class="mt-4" @submit="loading = true">
-                    @csrf
-                    <input type="hidden" name="scholarship_id" value="{{ $scholarship->id }}">
-                    <button type="submit" x-bind:disabled="loading"
-                        class="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60">
-                        <span x-show="!loading">{{ $fitNote ? __('Update my note') : __('See how my experience fits') }}</span>
-                        <span x-show="loading" x-cloak>{{ __('Writing your note') }}</span>
-                    </button>
-                    <p class="mt-2 text-xs text-ink-soft">{{ __('When you click, your major, semester, experiences and language scores (not your name, email or finances) are sent to Google Gemini to write this note. It is saved to your account and deleted with it.') }}</p>
-                </form>
-            @endif
-        </section>
-
-        {{-- 3. REQUIRED DOCUMENT CHECKLIST --}}
-        <section class="mt-8 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ checkedDocs: {} }">
-            <div class="flex items-center justify-between mb-2">
-                <div>
-                    <h2 class="font-display text-xl font-bold text-ink">{{ __('Application Document Checklist') }}</h2>
-                    <p class="text-xs text-ink-soft">{{ __('Check off documents you have ready before applying on the official website.') }}</p>
-                </div>
+            </section>
             </div>
 
-            @if ($scholarship->documentsList->isNotEmpty())
-                <div class="mt-4 space-y-2">
-                    @foreach ($scholarship->documentsList as $doc)
-                        <label class="flex items-start gap-3 rounded-2xl border border-cream-dark p-3.5 hover:bg-cream/30 transition cursor-pointer">
-                            <input
-                                type="checkbox"
-                                x-model="checkedDocs[{{ $doc->id }}]"
-                                class="mt-1 rounded border-cream-dark text-brand-600 focus:ring-brand-500"
-                            >
-                            <div class="flex-1 text-xs">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-semibold text-sm text-ink" :class="{ 'line-through text-ink-soft': checkedDocs[{{ $doc->id }}] }">
-                                        {{ $doc->document_name }}
+            <aside class="min-w-0 space-y-8">
+            {{-- 2. SCHOLARSHIP BENEFITS --}}
+            @if ($scholarship->benefitsList->isNotEmpty() || $scholarship->benefits)
+                <section class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm">
+                    <h2 class="font-display text-xl font-bold text-ink mb-4">{{ __('Scholarship Benefits & Coverage') }}</h2>
+                    @if ($scholarship->benefitsList->isNotEmpty())
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($scholarship->benefitsList as $benefit)
+                                <div class="rounded-2xl bg-cream/40 p-4 border border-cream-dark">
+                                    <span class="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-aura-800 border border-cream-dark">
+                                        {{ __($benefit->benefit_type) }}
                                     </span>
-                                    @if ($doc->is_required)
-                                        <span class="rounded bg-clay-50 px-1.5 py-0.5 text-[10px] font-bold text-clay-700">{{ __('Required') }}</span>
+                                    <h3 class="font-semibold text-sm text-ink mt-2">{{ $benefit->benefit_name }}</h3>
+                                    @if ($benefit->amount)
+                                        <p class="text-xs font-bold text-brand-700 mt-1">
+                                            {{ $benefit->currency }} {{ number_format($benefit->amount, 0, ',', '.') }}
+                                        </p>
+                                    @endif
+                                    @if ($benefit->benefit_description)
+                                        <p class="text-xs text-ink-soft mt-1">{{ $benefit->benefit_description }}</p>
                                     @endif
                                 </div>
-                                @if ($doc->document_description)
-                                    <p class="text-ink-soft mt-0.5">{{ $doc->document_description }}</p>
-                                @endif
-                            </div>
-                            @if ($doc->template_url)
-                                <a href="{{ $doc->template_url }}" target="_blank" class="shrink-0 text-xs font-semibold text-brand-700 hover:underline">
-                                    {{ __('Download Template') }} &rarr;
-                                </a>
-                            @endif
-                        </label>
-                    @endforeach
-                </div>
-            @elseif ($scholarship->required_documents)
-                <ul class="mt-4 space-y-2">
-                    @foreach ($scholarship->required_documents as $idx => $doc)
-                        <li class="flex items-center gap-3 rounded-2xl border border-cream-dark p-3 text-xs">
-                            <input type="checkbox" class="rounded border-cream-dark text-brand-600 focus:ring-brand-500">
-                            <span class="font-medium text-ink">{{ $doc }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            @else
-                <p class="text-sm text-ink-soft mt-3">{{ __("Please check the organizer's official website for the complete list of required documents.") }}</p>
-            @endif
-        </section>
-
-        {{-- 4. SELECTION PROCESS & TIMELINE --}}
-        @if ($scholarship->selections->isNotEmpty())
-            <section class="mt-8 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm">
-                <h2 class="font-display text-xl font-bold text-ink mb-1">{{ __('Selection Process & Timeline') }}</h2>
-                <p class="text-xs text-ink-soft mb-6">{{ __('The application process through the announcement of scholarship recipients.') }}</p>
-
-                <div class="relative pl-6 border-l-2 border-brand-200 space-y-6">
-                    @foreach ($scholarship->selections as $stage)
-                        <div class="relative">
-                            <div class="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-brand-600 ring-4 ring-white"></div>
-                            <div class="rounded-2xl bg-cream/30 p-4 border border-cream-dark">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="font-bold text-sm text-ink">{{ $stage->stage_order }}. {{ $stage->stage_name }}</span>
-                                    @if ($stage->estimated_date)
-                                        <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-aura-800 border border-cream-dark">
-                                            {{ $stage->estimated_date->translatedFormat('d M Y') }}
-                                        </span>
-                                    @endif
-                                </div>
-                                @if ($stage->stage_description)
-                                    <p class="text-xs text-ink-soft mt-2">{{ $stage->stage_description }}</p>
-                                @endif
-                            </div>
+                            @endforeach
                         </div>
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
-        {{-- 5. CONTACT (stored data only; "not stated" when missing) --}}
-        <section class="mt-8 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm">
-            <h2 class="font-display text-xl font-bold text-ink mb-4">{{ __('Contact') }}</h2>
-            @php
-                $contacts = array_values(array_filter(array_map('trim', preg_split('/\R+/', (string) $scholarship->contact_info))));
-            @endphp
-            @if ($contacts)
-                <ul class="space-y-2 text-sm font-bold text-ink">
-                    @foreach ($contacts as $contact)
-                        <li class="break-all">
-                            @if (filter_var($contact, FILTER_VALIDATE_EMAIL))
-                                <a href="mailto:{{ $contact }}" class="text-brand-700 hover:underline">{{ $contact }}</a>
-                            @elseif (preg_match('#^https?://#i', $contact) && filter_var($contact, FILTER_VALIDATE_URL))
-                                <a href="{{ $contact }}" target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:underline">{{ $contact }}</a>
-                            @else
-                                {{ $contact }}
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            @else
-                <p class="text-sm text-ink-soft">{{ __('No contact details are stated. Please check the official site.') }}</p>
+                    @else
+                        <p class="text-sm whitespace-pre-line text-ink-soft">{{ $scholarship->benefits }}</p>
+                    @endif
+                </section>
             @endif
-        </section>
+
+            {{-- 4. SELECTION PROCESS & TIMELINE --}}
+            @if ($scholarship->selections->isNotEmpty())
+                <section class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm">
+                    <h2 class="font-display text-xl font-bold text-ink mb-1">{{ __('Selection Process & Timeline') }}</h2>
+                    <p class="text-xs text-ink-soft mb-6">{{ __('The application process through the announcement of scholarship recipients.') }}</p>
+
+                    <div class="relative pl-6 border-l-2 border-brand-200 space-y-6">
+                        @foreach ($scholarship->selections as $stage)
+                            <div class="relative">
+                                <div class="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-brand-600 ring-4 ring-white"></div>
+                                <div class="rounded-2xl bg-cream/30 p-4 border border-cream-dark">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-bold text-sm text-ink">{{ $stage->stage_order }}. {{ $stage->stage_name }}</span>
+                                        @if ($stage->estimated_date)
+                                            <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-aura-800 border border-cream-dark">
+                                                {{ $stage->estimated_date->translatedFormat('d M Y') }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                    @if ($stage->stage_description)
+                                        <p class="text-xs text-ink-soft mt-2">{{ $stage->stage_description }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            {{-- 5. CONTACT (stored data only; "not stated" when missing) --}}
+            <section class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm">
+                <h2 class="font-display text-xl font-bold text-ink mb-4">{{ __('Contact') }}</h2>
+                @php
+                    $contacts = array_values(array_filter(array_map('trim', preg_split('/\R+/', (string) $scholarship->contact_info))));
+                @endphp
+                @if ($contacts)
+                    <ul class="space-y-2 text-sm font-bold text-ink">
+                        @foreach ($contacts as $contact)
+                            <li class="break-all">
+                                @if (filter_var($contact, FILTER_VALIDATE_EMAIL))
+                                    <a href="mailto:{{ $contact }}" class="text-brand-700 hover:underline">{{ $contact }}</a>
+                                @elseif (preg_match('#^https?://#i', $contact) && filter_var($contact, FILTER_VALIDATE_URL))
+                                    <a href="{{ $contact }}" target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:underline">{{ $contact }}</a>
+                                @else
+                                    {{ $contact }}
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="text-sm text-ink-soft">{{ __('No contact details are stated. Please check the official site.') }}</p>
+                @endif
+            </section>
+            </aside>
+        </div>
 
         {{-- MODAL: TRACK MY APPLICATION --}}
         <div

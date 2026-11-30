@@ -4,15 +4,16 @@
 
     <div class="relative overflow-hidden">
         <div class="absolute inset-0 bg-aura-glow pointer-events-none" aria-hidden="true"></div>
-        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
+        <div class="relative max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
             <p class="text-sm font-semibold text-aura-700">{{ __('Find your next opportunity') }}</p>
             <h1 class="mt-1 font-display text-3xl sm:text-4xl font-semibold tracking-tight">{{ __('Scholarships') }}</h1>
             <p class="mt-2 text-ink-soft max-w-xl">{{ __('Browse scholarships and review their eligibility details.') }}</p>
         </div>
     </div>
 
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        <section class="mb-6 rounded-2xl bg-white ring-1 ring-cream-dark p-6" aria-labelledby="soon-heading">
+    {{-- Wide screens: main column + "Closing soon" rail on the right. Smaller screens: "Closing soon" stays on top. --}}
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 xl:grid xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start xl:gap-6">
+        <section class="mb-6 rounded-2xl bg-white ring-1 ring-cream-dark p-6 xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:p-5" aria-labelledby="soon-heading">
             <h2 id="soon-heading" class="font-display text-xl font-semibold">{{ __('Closing soon') }}</h2>
             <p class="mt-1 text-xs text-ink-soft">{{ __('Open scholarships by deadline. Always verify on the official site.') }}</p>
 
@@ -20,10 +21,10 @@
                 @if ($loop->first)
                     <ul class="mt-4 divide-y divide-cream-dark">
                 @endif
-                <li class="py-3 flex items-center justify-between gap-4">
+                <li class="py-3 flex items-center justify-between gap-4 xl:flex-col xl:items-start xl:gap-1">
                     <div class="min-w-0">
-                        <p class="font-medium truncate">{{ $s->name }}</p>
-                        <p class="text-sm text-ink-soft truncate">
+                        <p class="font-medium truncate xl:whitespace-normal xl:line-clamp-2">{{ $s->name }}</p>
+                        <p class="text-sm text-ink-soft truncate xl:whitespace-normal xl:text-xs">
                             {{ $s->provider }} · {{ __('Closes :date', ['date' => $s->deadline->translatedFormat('j M Y')]) }}
                             @if ($s->last_verified)
                                 · {{ __('Verified :date', ['date' => $s->last_verified->translatedFormat('j M Y')]) }}
@@ -43,6 +44,7 @@
             @endforelse
         </section>
 
+        <div class="min-w-0 xl:col-start-1 xl:row-start-1">
         <div class="mb-5 inline-flex rounded-full bg-white p-1 ring-1 ring-cream-dark" aria-label="{{ __('Scholarship list') }}">
             <a
                 href="{{ route('scholarships.index') }}"
@@ -312,6 +314,7 @@
                 </p>
             </section>
         @endif
+        </div>
         </div>
         </div>
     </div>

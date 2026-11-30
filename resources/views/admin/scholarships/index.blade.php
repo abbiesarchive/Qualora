@@ -3,7 +3,7 @@
 
     <div class="relative overflow-hidden">
         <div class="absolute inset-0 bg-aura-glow pointer-events-none" aria-hidden="true"></div>
-        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
+        <div class="relative max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
             <p class="text-sm font-semibold text-aura-700">Administration</p>
             <div class="mt-1 flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -22,7 +22,7 @@
         </div>
     </div>
 
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         @if (session('status'))
             <div role="status" class="mb-5 rounded-xl bg-sage-100 px-4 py-3 text-sm font-medium text-sage-800">{{ session('status') }}</div>
         @endif
