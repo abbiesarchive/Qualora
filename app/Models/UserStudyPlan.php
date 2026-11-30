@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'study_field_category',
     'preferred_country',
+    'preferred_funding',
 ])]
 class UserStudyPlan extends Model
 {
@@ -38,6 +39,12 @@ class UserStudyPlan extends Model
         'North America',
         'Oceania',
         'Open to anywhere',
+    ];
+
+    /** Stored value => label. Compared with the scholarship's funding (full / partial). */
+    public const FUNDING = [
+        'full' => 'Fully funded',
+        'partial' => 'Partial funding',
     ];
 
     protected $table = 'user_study_plans';

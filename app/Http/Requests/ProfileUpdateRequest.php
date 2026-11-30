@@ -37,6 +37,7 @@ class ProfileUpdateRequest extends FormRequest
             'has_financial_need' => ['nullable', 'boolean'],
             'study_field_category' => ['nullable', 'string', Rule::in(UserStudyPlan::FIELDS)],
             'preferred_country' => ['nullable', 'string', Rule::in(UserStudyPlan::LOCATIONS)],
+            'preferred_funding' => ['nullable', 'string', Rule::in(array_keys(UserStudyPlan::FUNDING))],
         ];
     }
 }

@@ -173,12 +173,36 @@
         </form>
 
         <div>
-            <p class="mb-4 text-sm text-ink-soft">
-                {{ trans_choice('{1} :count scholarship found|[0,*] :count scholarships found', $scholarships->total()) }}
-            </p>
-        @if ($scholarships->isNotEmpty())
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-ink-soft">
+                    {{ trans_choice('{1} :count scholarship found|[0,*] :count scholarships found', $results->total()) }}
+                </p>
+                <label class="flex items-center gap-2 text-sm">
+                    <span class="font-medium text-ink">{{ __('Sort by') }}</span>
+                    <select name="sort" form="scholarship-filter-form" x-data @change="$el.form.submit()"
+                        class="rounded-xl border-cream-dark bg-white py-1.5 text-sm text-ink focus:border-brand-500 focus:ring-brand-500">
+                        <option value="best" @selected($sort === 'best')>{{ __('Best match') }}</option>
+                        <option value="deadline" @selected($sort === 'deadline')>{{ __('Closing soonest') }}</option>
+                        <option value="name" @selected($sort === 'name')>{{ __('Name (A to Z)') }}</option>
+                    </select>
+                </label>
+            </div>
+
+            @if (! $hasProfile)
+                <p class="mb-4 rounded-2xl bg-aura-100 px-4 py-3 text-sm text-aura-700">
+                    {{ __('Add your details to your profile and we will show which scholarships you may be eligible for, best match first.') }}
+                    <a href="{{ route('profile.edit') }}" class="font-semibold underline hover:text-ink">{{ __('Complete your profile') }}</a>
+                </p>
+            @elseif (! $hasPreferences)
+                <p class="mb-4 rounded-2xl bg-aura-100 px-4 py-3 text-sm text-aura-700">
+                    {{ __('Tell us what you are looking for (field, location, funding) to see how well each scholarship fits you.') }}
+                    <a href="{{ route('profile.edit') }}" class="font-semibold underline hover:text-ink">{{ __('Set your preferences') }}</a>
+                </p>
+            @endif
+        @if ($results->isNotEmpty())
             <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-stretch">
-                @foreach ($scholarships as $scholarship)
+                @foreach ($results as $item)
+                    @php($scholarship = $item['scholarship'])
                     <article class="flex flex-col h-full rounded-3xl bg-white p-6 ring-1 ring-cream-dark shadow-sm hover:shadow-md transition">
                         {{-- 1. Top Badges & Bookmark (Left & Right) --}}
                         <div class="flex items-center justify-between gap-2 min-h-[2.25rem]">
@@ -209,6 +233,11 @@
                         <p class="mt-1 text-xs text-ink-soft leading-relaxed line-clamp-2 min-h-[2.25rem]">
                             {{ $scholarship->description ?? $scholarship->benefits ?? __('A higher education scholarship program for outstanding undergraduate students.') }}
                         </p>
+
+                        {{-- Match: eligibility (from EligibilityService) and preference fit, kept separate on purpose. --}}
+                        @if ($hasProfile)
+                            <x-scholarship-match :scholarship="$scholarship" :result="$item['result']" :preference="$item['preference']" />
+                        @endif
 
                         {{-- 4. Full-width divider line --}}
                         <hr class="my-4 border-cream-dark">
@@ -282,7 +311,7 @@
             </div>
 
             <div class="mt-8">
-                {{ $scholarships->links() }}
+                {{ $results->links() }}
             </div>
         @else
             <section class="mt-6 rounded-2xl bg-white p-10 text-center ring-1 ring-cream-dark">

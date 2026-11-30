@@ -37,6 +37,17 @@
                 </select>
                 <x-input-error class="mt-2" :messages="$errors->get('preferred_country')" />
             </div>
+
+            <div>
+                <x-input-label for="preferred_funding" :value="__('Funding you are looking for')" />
+                <select id="preferred_funding" name="preferred_funding" form="profile-form" class="{{ $selectClass }}">
+                    <option value="">{{ __('No preference') }}</option>
+                    @foreach (\App\Models\UserStudyPlan::FUNDING as $value => $label)
+                        <option value="{{ $value }}" @selected(old('preferred_funding', $studyPlan?->preferred_funding) === $value)>{{ __($label) }}</option>
+                    @endforeach
+                </select>
+                <x-input-error class="mt-2" :messages="$errors->get('preferred_funding')" />
+            </div>
         </div>
     </div>
 </section>

@@ -73,26 +73,49 @@ class EligibilityService
         ];
     }
 
+    public const SORTS = ['best', 'deadline', 'name'];
+
     /**
-     * Check every scholarship and order the results: eligible, then almost, then
-     * not eligible. Inside a group, scholarships matching the student's preferred
-     * study location come first, then the nearest deadline.
+     * Check every scholarship and order the results.
+     *
+     * "best" (default): eligible, then almost, then not eligible. Inside a group,
+     * the best fit with the student's preferences comes first, then the larger
+     * share of requirements met, then the nearest deadline. Preferences never move
+     * a scholarship into another group.
+     * "deadline": nearest deadline first. "name": A to Z.
      *
      * @param  iterable<Scholarship>  $scholarships
-     * @return Collection<int, array{scholarship: Scholarship, result: array}>
+     * @return Collection<int, array{scholarship: Scholarship, result: array, preference: array}>
      */
-    public function rank(?Profile $profile, iterable $scholarships): Collection
+    public function rank(?Profile $profile, iterable $scholarships, string $sort = 'best'): Collection
     {
         $order = [self::ELIGIBLE => 0, self::ALMOST => 1, self::NOT_ELIGIBLE => 2];
+        $preferences = new PreferenceMatchService;
+
+        $byStatus = fn (array $a, array $b) => $order[$a['result']['status']] <=> $order[$b['result']['status']];
+        $byPreference = fn (array $a, array $b) => ($b['preference']['percent'] ?? -1) <=> ($a['preference']['percent'] ?? -1);
+        $byShareMet = fn (array $a, array $b) => $this->shareMet($b['result']) <=> $this->shareMet($a['result']);
+        $byDeadline = fn (array $a, array $b) => ($a['scholarship']->deadline?->timestamp ?? PHP_INT_MAX) <=> ($b['scholarship']->deadline?->timestamp ?? PHP_INT_MAX);
+        $byName = fn (array $a, array $b) => strnatcasecmp((string) $a['scholarship']->name, (string) $b['scholarship']->name);
 
         return collect($scholarships)
-            ->map(fn (Scholarship $s) => ['scholarship' => $s, 'result' => $this->check($profile, $s)])
-            ->sortBy([
-                fn (array $a, array $b) => $order[$a['result']['status']] <=> $order[$b['result']['status']],
-                fn (array $a, array $b) => $this->prefersLocation($profile, $b['scholarship']) <=> $this->prefersLocation($profile, $a['scholarship']),
-                fn (array $a, array $b) => ($a['scholarship']->deadline?->timestamp ?? PHP_INT_MAX) <=> ($b['scholarship']->deadline?->timestamp ?? PHP_INT_MAX),
+            ->map(fn (Scholarship $s) => [
+                'scholarship' => $s,
+                'result' => $this->check($profile, $s),
+                'preference' => $preferences->match($profile, $s),
             ])
+            ->sortBy(match ($sort) {
+                'deadline' => [$byDeadline, $byName],
+                'name' => [$byName],
+                default => [$byStatus, $byPreference, $byShareMet, $byDeadline, $byName],
+            })
             ->values();
+    }
+
+    /** Share of the student's requirements met; a scholarship with none counts as fully met. */
+    private function shareMet(array $result): float
+    {
+        return $result['total'] > 0 ? $result['met'] / $result['total'] : 1.0;
     }
 
     private function activeCheck(Scholarship $s): array
@@ -346,17 +369,6 @@ class EligibilityService
     private function blank(mixed $value): bool
     {
         return $value === null || trim((string) $value) === '';
-    }
-
-    private function prefersLocation(?Profile $p, Scholarship $s): int
-    {
-        $wants = $p?->studyPlan?->preferred_country;
-
-        return match (true) {
-            $wants === null, $wants === '', $wants === 'Open to anywhere' => 0,
-            $wants === 'Indonesia' => $s->is_abroad ? 0 : 1,
-            default => $s->is_abroad ? 1 : 0,
-        };
     }
 
     private function unknown(string $rule, string $label, string $requirement, string $detail): array

@@ -62,6 +62,7 @@ class TranslationCoverageTest extends TestCase
         $labels = [
             ...UserStudyPlan::FIELDS,
             ...UserStudyPlan::LOCATIONS,
+            ...UserStudyPlan::FUNDING,
             ...UserLanguageController::LANGUAGES,
             ...UserExperienceController::EXPERIENCE_TYPES,
             // Dashboard "not added yet" chips and seeded scholarship labels.

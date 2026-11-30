@@ -9,7 +9,7 @@
         // The form starts "unsaved" when the AI pre-filled it or validation sent it back,
         // because those values are not in the database yet.
         $pendingPrefill = count(session('ai_prefill', []));
-        $startUnsaved = $pendingPrefill > 0 || $errors->hasAny(['name', 'email', 'campus', 'major', 'semester', 'gpa', 'age', 'nationality', 'has_financial_need', 'study_field_category', 'preferred_country']);
+        $startUnsaved = $pendingPrefill > 0 || $errors->hasAny(['name', 'email', 'campus', 'major', 'semester', 'gpa', 'age', 'nationality', 'has_financial_need', 'study_field_category', 'preferred_country', 'preferred_funding']);
     @endphp
 
     <div class="py-12 pb-32"
