@@ -270,6 +270,64 @@
             @endif
         </section>
 
+        {{-- AI FIT NOTE (this student's own experience vs the written requirements; button click only, cached per student) --}}
+        <section id="ai-fit-note" class="mt-8 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ loading: false }">
+            <h2 class="font-display text-xl font-bold text-ink">{{ __('How your experience fits') }}</h2>
+            <p class="text-xs text-ink-soft">{{ __('AI-written hints linking your experiences to the written requirements. They may help your application, but they do not decide whether you qualify.') }}</p>
+
+            @if (session('fit_note_error'))
+                <p class="mt-4 rounded-2xl bg-clay-100 p-3 text-sm text-clay-800" role="alert">{{ session('fit_note_error') }}</p>
+            @endif
+
+            @if ($fitNote)
+                <p class="mt-4 text-sm leading-relaxed text-ink">{{ $fitNote['summary'] }}</p>
+
+                @if ($fitNote['connections'])
+                    <ul class="mt-4 space-y-3">
+                        @foreach ($fitNote['connections'] as $connection)
+                            <li class="rounded-2xl bg-cream p-4 text-sm">
+                                <p class="text-xs text-ink-soft">{{ __('Requirement') }}: <span class="font-semibold text-ink">“{{ $connection['requirement'] }}”</span></p>
+                                <p class="mt-1 text-xs text-ink-soft">{{ __('Your experience') }}: <span class="font-semibold text-ink">{{ $connection['experience'] }}</span></p>
+                                <p class="mt-2 text-ink">{{ $connection['note'] }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if ($fitNote['gaps'])
+                    <h3 class="mt-5 text-sm font-bold text-ink">{{ __('Worth working on') }}</h3>
+                    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">
+                        @foreach ($fitNote['gaps'] as $gap)
+                            <li>{{ $gap }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                <p class="mt-4 text-xs text-ink-soft">{{ __('AI-generated. Please verify every detail on the official site.') }}</p>
+            @endif
+
+            @if (! $hasExperiences)
+                <p class="mt-4 text-sm text-ink-soft">
+                    {{ __('Add your organizations, achievements or work experience to your profile to get this note.') }}
+                    <a href="{{ route('profile.edit') }}" class="font-semibold text-brand-700 hover:text-brand-900">{{ __('Go to my profile') }}</a>
+                </p>
+            @elseif (! $fitNote || $fitNote['stale'])
+                @if ($fitNote)
+                    <p class="mt-4 text-xs text-ink-soft">{{ __('Your profile or this scholarship changed since this note was written.') }}</p>
+                @endif
+                <form method="POST" action="{{ route('ai.fit-note') }}" class="mt-4" @submit="loading = true">
+                    @csrf
+                    <input type="hidden" name="scholarship_id" value="{{ $scholarship->id }}">
+                    <button type="submit" x-bind:disabled="loading"
+                        class="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60">
+                        <span x-show="!loading">{{ $fitNote ? __('Update my note') : __('See how my experience fits') }}</span>
+                        <span x-show="loading" x-cloak>{{ __('Writing your note') }}</span>
+                    </button>
+                    <p class="mt-2 text-xs text-ink-soft">{{ __('When you click, your major, semester, experiences and language scores (not your name, email or finances) are sent to Google Gemini to write this note. It is saved to your account and deleted with it.') }}</p>
+                </form>
+            @endif
+        </section>
+
         {{-- 3. REQUIRED DOCUMENT CHECKLIST --}}
         <section class="mt-8 rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ checkedDocs: {} }">
             <div class="flex items-center justify-between mb-2">
