@@ -9,6 +9,11 @@
     // Gaps first (what to work on), then what the student still has to add.
     $todo = $failed->merge($unknown)->values();
     $shown = $todo->take(2);
+    // Written rules the code cannot check, so the student must read them.
+    $hasOtherRules = filled($scholarship->other_requirements) || filled($scholarship->eligibility?->additional_notes);
+    $documentCount = $scholarship->documentsList->isNotEmpty()
+        ? $scholarship->documentsList->where('is_required', true)->count()
+        : count($scholarship->required_documents ?? []);
     $nothingKnown = $failed->isEmpty() && $result['met'] === 0 && $result['total'] > 0;
 
     [$statusText, $statusClass] = match (true) {
@@ -51,7 +56,7 @@
         </div>
     @endif
 
-    @if ($shown->isNotEmpty())
+    @if ($shown->isNotEmpty() || $hasOtherRules || $documentCount > 0)
         <div>
             <p class="text-[11px] font-semibold text-ink">{{ __('What you may need') }}</p>
             <ul class="mt-1 space-y-0.5 text-[11px] text-ink-soft">
@@ -61,6 +66,18 @@
                         <span>{{ $check['detail'] }}</span>
                     </li>
                 @endforeach
+                @if ($hasOtherRules)
+                    <li class="flex gap-1.5">
+                        <span aria-hidden="true">i</span>
+                        <span>{{ __('Other written requirements we cannot check for you. Read them on the details page.') }}</span>
+                    </li>
+                @endif
+                @if ($documentCount > 0)
+                    <li class="flex gap-1.5">
+                        <span aria-hidden="true">#</span>
+                        <span>{{ trans_choice('{1} :count document to prepare|[2,*] :count documents to prepare', $documentCount) }}</span>
+                    </li>
+                @endif
             </ul>
             @if ($todo->count() > $shown->count())
                 <a href="{{ route('scholarships.show', $scholarship) }}" class="mt-1 inline-block text-[11px] font-semibold text-brand-700 hover:text-brand-900">

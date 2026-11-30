@@ -91,6 +91,29 @@ class AdminScholarshipTest extends TestCase
             ->assertSessionHasErrors('name');
     }
 
+    public function test_admin_can_set_match_fields(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+
+        $this->actingAs($admin)->post(route('admin.scholarships.store'), $this->validScholarship([
+            'min_age' => '18',
+            'study_field_category' => 'Engineering',
+            'study_country' => 'Japan',
+            'announcement_date' => today()->addMonth()->toDateString(),
+        ]))->assertRedirect();
+
+        $s = Scholarship::where('name', 'Test Grant')->sole();
+        $this->assertSame(18, $s->min_age);
+        $this->assertSame('Engineering', $s->study_field_category);
+        $this->assertSame('Japan', $s->study_country);
+        $this->assertNotNull($s->announcement_date);
+
+        $this->actingAs($admin)
+            ->post(route('admin.scholarships.store'), $this->validScholarship(['name' => 'Bad', 'study_field_category' => 'Astrology']))
+            ->assertSessionHasErrors('study_field_category');
+    }
+
     private function validScholarship(array $overrides = []): array
     {
         return array_replace([

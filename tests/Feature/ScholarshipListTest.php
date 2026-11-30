@@ -207,6 +207,23 @@ class ScholarshipListTest extends TestCase
             ->assertSee('Add your IELTS score to check this rule.');
     }
 
+    public function test_cards_flag_written_rules_and_count_documents(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create(['gpa' => 3.5]);
+        $this->createScholarship([
+            'name' => 'Paper Grant',
+            'other_requirements' => 'Not receiving another scholarship.',
+            'required_documents' => ['Transcript', 'KTP', 'Essay'],
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertSee('Other written requirements we cannot check for you.')
+            ->assertSee('3 documents to prepare');
+    }
+
     public function test_user_can_sort_by_deadline_or_name(): void
     {
         $user = User::factory()->create();

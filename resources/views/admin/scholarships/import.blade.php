@@ -106,6 +106,8 @@
                                 <label><span class="{{ $label }}">Minimum GPA (4.0)</span>
                                     <input type="number" step="0.01" min="0" max="4" name="items[{{ $i }}][min_gpa]" value="{{ $v('min_gpa') }}" class="{{ $inputClass }}">
                                     @error("items.$i.min_gpa")<span class="text-xs text-clay-700">{{ $message }}</span>@enderror</label>
+                                <label><span class="{{ $label }}">Minimum age</span>
+                                    <input type="number" min="1" name="items[{{ $i }}][min_age]" value="{{ $v('min_age') }}" class="{{ $inputClass }}"></label>
                                 <label><span class="{{ $label }}">Maximum age</span>
                                     <input type="number" min="1" name="items[{{ $i }}][max_age]" value="{{ $v('max_age') }}" class="{{ $inputClass }}"></label>
                                 <label><span class="{{ $label }}">Minimum semester</span>
@@ -140,11 +142,22 @@
                                         <option value="0" @selected($abroad === '0')>Domestic</option>
                                         <option value="1" @selected($abroad === '1')>Abroad</option>
                                     </select></label>
-                                <span></span>
+                                <label><span class="{{ $label }}">Study country (if stated)</span>
+                                    <input name="items[{{ $i }}][study_country]" value="{{ $v('study_country') }}" maxlength="255" class="{{ $inputClass }}"></label>
+                                <label class="sm:col-span-2"><span class="{{ $label }}">Field of study (empty = open to all fields)</span>
+                                    @php($field = $v('study_field_category'))
+                                    <select name="items[{{ $i }}][study_field_category]" class="{{ $inputClass }}">
+                                        <option value="">Open to all fields / not stated</option>
+                                        @foreach (\App\Models\UserStudyPlan::FIELDS as $option)
+                                            <option value="{{ $option }}" @selected($field === $option)>{{ $option }}</option>
+                                        @endforeach
+                                    </select></label>
                                 <label><span class="{{ $label }}">Opens</span>
                                     <input type="date" name="items[{{ $i }}][open_date]" value="{{ $v('open_date') }}" class="{{ $inputClass }}"></label>
                                 <label><span class="{{ $label }}">Deadline</span>
                                     <input type="date" name="items[{{ $i }}][deadline]" value="{{ $v('deadline') }}" class="{{ $inputClass }}"></label>
+                                <label><span class="{{ $label }}">Results announced</span>
+                                    <input type="date" name="items[{{ $i }}][announcement_date]" value="{{ $v('announcement_date') }}" class="{{ $inputClass }}"></label>
                                 <label class="sm:col-span-2"><span class="{{ $label }}">Other requirements</span>
                                     <textarea name="items[{{ $i }}][other_requirements]" rows="2" class="{{ $inputClass }}">{{ $v('other_requirements') }}</textarea></label>
                                 <label class="sm:col-span-2"><span class="{{ $label }}">Required documents (one per line)</span>
