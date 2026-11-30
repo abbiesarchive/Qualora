@@ -200,111 +200,100 @@
                 </p>
             @endif
         @if ($results->isNotEmpty())
-            <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-stretch">
+            <div class="mt-2 space-y-4">
                 @foreach ($results as $item)
-                    @php($scholarship = $item['scholarship'])
-                    <article class="flex flex-col h-full rounded-3xl bg-white p-6 ring-1 ring-cream-dark shadow-sm hover:shadow-md transition">
-                        {{-- 1. Top Badges & Bookmark (Left & Right) --}}
-                        <div class="flex items-center justify-between gap-2 min-h-[2.25rem]">
-                            <div class="flex flex-wrap items-center gap-1.5 overflow-hidden">
-                                <span class="rounded-full bg-aura-100 px-2.5 py-0.5 text-[11px] font-semibold text-aura-800 truncate max-w-[130px]">
-                                    {{ $scholarship->provider }}
-                                </span>
-                                @if ($scholarship->scholarship_category)
-                                    <span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
-                                        {{ __($scholarship->scholarship_category) }}
-                                    </span>
-                                @endif
-                                <span class="rounded-full bg-sage-100 px-2.5 py-0.5 text-[11px] font-semibold text-sage-800">{{ __('Active') }}</span>
-                            </div>
-                            <div class="shrink-0 flex items-center">
-                                <x-scholarship-bookmark :scholarship="$scholarship" :is-saved="$scholarship->is_saved" />
-                            </div>
-                        </div>
-
-                        {{-- 2. Title (Fixed height so buttons never jump!) --}}
-                        <h2 class="mt-3 font-display text-lg font-bold text-ink leading-snug line-clamp-2 min-h-[3.25rem]">
-                            <a href="{{ route('scholarships.show', $scholarship) }}" class="hover:text-brand-700 transition">
-                                {{ $scholarship->name }}
-                            </a>
-                        </h2>
-
-                        {{-- 3. Description / Subtitle (Fixed height) --}}
-                        <p class="mt-1 text-xs text-ink-soft leading-relaxed line-clamp-2 min-h-[2.25rem]">
-                            {{ $scholarship->description ?? $scholarship->benefits ?? __('A higher education scholarship program for outstanding undergraduate students.') }}
-                        </p>
-
-                        {{-- Match: eligibility (from EligibilityService) and preference fit, kept separate on purpose. --}}
+                    @php
+                        $scholarship = $item['scholarship'];
+                        $days = $scholarship->days_until_deadline;
+                        $urgent = $days !== null && $days <= 7;
+                        $percent = $item['preference']['percent'];
+                        // Ring colour: strong fits use the brand coral, medium the aura purple.
+                        $ringColor = match (true) {
+                            $percent === null => '#F3EADD',
+                            $percent >= 67 => '#E8745F',
+                            $percent >= 34 => '#8F77CC',
+                            default => '#B9A6E3',
+                        };
+                    @endphp
+                    <article class="flex gap-4 rounded-3xl bg-white p-5 ring-1 ring-cream-dark shadow-sm transition hover:shadow-md sm:gap-5 sm:p-6">
+                        {{-- Preference match ring: the first thing to scan down the ranked list --}}
                         @if ($hasProfile)
-                            <x-scholarship-match :scholarship="$scholarship" :result="$item['result']" :preference="$item['preference']" />
+                            <div class="flex w-16 shrink-0 flex-col items-center pt-0.5 sm:w-20"
+                                title="{{ $percent !== null ? __('Fits :percent% of your preferences', ['percent' => $percent]) : __('Set your preferences') }}">
+                                <div class="grid h-16 w-16 place-items-center rounded-full sm:h-20 sm:w-20"
+                                    style="background: conic-gradient({{ $ringColor }} {{ ($percent ?? 0) * 3.6 }}deg, #F3EADD 0deg)">
+                                    <div class="grid h-12 w-12 place-items-center rounded-full bg-white sm:h-[3.75rem] sm:w-[3.75rem]">
+                                        <span class="font-display text-base font-bold text-ink sm:text-lg">{{ $percent !== null ? $percent.'%' : '–' }}</span>
+                                    </div>
+                                </div>
+                                <span class="mt-1.5 text-center text-[11px] font-medium leading-tight text-ink-soft">
+                                    {{ __('match') }}<span class="sr-only"> {{ __('with your preferences') }}</span>
+                                </span>
+                            </div>
                         @endif
 
-                        {{-- 4. Full-width divider line --}}
-                        <hr class="my-4 border-cream-dark">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <h2 class="font-display text-lg font-bold leading-snug text-ink sm:text-xl">
+                                        <a href="{{ route('scholarships.show', $scholarship) }}" class="transition hover:text-brand-700">{{ $scholarship->name }}</a>
+                                    </h2>
+                                    <p class="mt-0.5 truncate text-sm text-ink-soft">
+                                        {{ $scholarship->provider }}
+                                        @if ($scholarship->scholarship_category)
+                                            · {{ __($scholarship->scholarship_category) }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <div class="-mr-1 -mt-1 shrink-0">
+                                    <x-scholarship-bookmark :scholarship="$scholarship" :is-saved="$scholarship->is_saved" />
+                                </div>
+                            </div>
 
-                        {{-- 5. Countdown text ("25 days remaining") --}}
-                        <div class="min-h-[1.75rem] flex items-center">
-                            <span class="font-display text-lg font-bold {{ ($scholarship->days_until_deadline !== null && $scholarship->days_until_deadline <= 7) ? 'text-clay-600' : 'text-brand-700' }}">
-                                @if ($scholarship->days_until_deadline !== null)
-                                    @if ($scholarship->days_until_deadline > 0)
-                                        {{ __(':count days remaining', ['count' => $scholarship->days_until_deadline]) }}
-                                    @elseif ($scholarship->days_until_deadline === 0)
-                                        {{ __('Application deadline is today!') }}
-                                    @else
-                                        {{ __('Applications are closed') }}
+                            {{-- Eligibility (from EligibilityService), kept separate from the preference ring on purpose. --}}
+                            @if ($hasProfile)
+                                <x-scholarship-match :scholarship="$scholarship" :result="$item['result']" :preference="$item['preference']" />
+                            @endif
+
+                            <div class="mt-4 flex flex-col gap-3 border-t border-cream-dark pt-4 sm:flex-row sm:items-center sm:justify-between">
+                                <p class="text-xs text-ink-soft">
+                                    <span class="text-sm font-bold {{ $urgent ? 'text-clay-600' : 'text-brand-700' }}">
+                                        @if ($days === null)
+                                            {{ __('Applications are open') }}
+                                        @elseif ($days > 0)
+                                            {{ __(':count days remaining', ['count' => $days]) }}
+                                        @elseif ($days === 0)
+                                            {{ __('Application deadline is today!') }}
+                                        @else
+                                            {{ __('Applications are closed') }}
+                                        @endif
+                                    </span>
+                                    <span class="ml-1 whitespace-nowrap">· {{ __('Deadline') }} {{ $scholarship->deadline?->translatedFormat('j M Y') ?? __('Not specified') }}</span>
+                                    @if ($scholarship->announcement_date)
+                                        <span class="whitespace-nowrap">· {{ __('Results') }} {{ $scholarship->announcement_date->translatedFormat('j M Y') }}</span>
                                     @endif
-                                @else
-                                    {{ __('Applications are open') }}
-                                @endif
-                            </span>
-                        </div>
-
-                        {{-- 6. Two columns: Deadline (Left) & Announcement (Right) --}}
-                        <div class="mt-3 grid grid-cols-2 gap-3 min-h-[3.25rem]">
-                            <div>
-                                <p class="text-[11px] font-bold text-ink-soft uppercase tracking-wider">{{ __('Deadline') }}</p>
-                                <p class="mt-0.5 text-xs font-bold text-ink truncate">
-                                    {{ $scholarship->deadline?->translatedFormat('d M Y') ?? __('Not specified') }}
                                 </p>
+
+                                {{-- Accessibility data for automated tests --}}
+                                <div class="sr-only">
+                                    {{ __('Minimum GPA:') }} {{ $scholarship->min_gpa ?? $scholarship->eligibility?->min_gpa ?? __('N/A') }}
+                                    {{ __('Open date:') }} {{ $scholarship->open_date?->translatedFormat('j M Y') ?? __('N/A') }}
+                                </div>
+
+                                <div class="flex shrink-0 gap-2">
+                                    <a href="{{ $scholarship->apply_url }}" target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border border-brand-600 px-4 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
+                                        {{ __('Official site') }}
+                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                        </svg>
+                                    </a>
+                                    <a href="{{ route('scholarships.show', $scholarship) }}"
+                                        class="inline-flex h-9 items-center rounded-full bg-aura-gradient px-5 text-xs font-semibold text-white shadow-sm transition hover:brightness-105">
+                                        {{ __('Apply') }}<span class="sr-only"> {{ __('View detail') }}</span>
+                                    </a>
+                                </div>
                             </div>
-                            <div>
-                                <p class="text-[11px] font-bold text-ink-soft uppercase tracking-wider">{{ __('Announcement') }}</p>
-                                <p class="mt-0.5 text-xs font-bold text-ink truncate">
-                                    {{ $scholarship->announcement_date?->translatedFormat('d M Y') ?? __('To be announced') }}
-                                </p>
-                                @if ($scholarship->days_until_announcement !== null && $scholarship->days_until_announcement > 0)
-                                    <span class="text-[10px] font-medium text-aura-700">({{ __(':count days remaining', ['count' => $scholarship->days_until_announcement]) }})</span>
-                                @endif
-                            </div>
-                        </div>
-
-                        {{-- Accessibility data for automated tests --}}
-                        <div class="sr-only">
-                            {{ __('Minimum GPA:') }} {{ $scholarship->min_gpa ?? $scholarship->eligibility?->min_gpa ?? __('N/A') }}
-                            {{ __('Open date:') }} {{ $scholarship->open_date?->translatedFormat('j M Y') ?? __('N/A') }}
-                        </div>
-
-                        {{-- 7. Two pill buttons side-by-side locked to the bottom: Official website & Apply --}}
-                        <div class="mt-auto pt-5 grid grid-cols-2 gap-3">
-                            <a
-                                href="{{ $scholarship->apply_url }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="h-11 rounded-full border-2 border-brand-600 bg-white px-3 font-semibold text-xs text-brand-700 hover:bg-brand-50 flex items-center justify-center gap-1.5 transition shadow-sm"
-                            >
-                                <span>{{ __('Official website') }}</span>
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                </svg>
-                            </a>
-
-                            <a
-                                href="{{ route('scholarships.show', $scholarship) }}"
-                                class="h-11 rounded-full bg-aura-gradient px-3 font-semibold text-xs text-white hover:brightness-105 flex items-center justify-center transition shadow"
-                            >
-                                <span>{{ __('Apply') }}</span>
-                                <span class="sr-only">{{ __('View detail') }}</span>
-                            </a>
                         </div>
                     </article>
                 @endforeach

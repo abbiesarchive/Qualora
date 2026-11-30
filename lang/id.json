@@ -432,10 +432,7 @@
     ":funding, as you prefer.": ":funding, sesuai pilihanmu.",
     ":funding, you prefer something else.": ":funding, berbeda dari pilihanmu.",
     "Add your details to check": "Lengkapi datamu untuk mengecek",
-    ":met of :total requirements met": ":met dari :total persyaratan terpenuhi",
-    "Fits your preferences": "Sesuai preferensimu",
     "What you may need": "Yang mungkin kamu perlukan",
-    "{1} and :count more on the details page|[2,*] and :count more on the details page": "{1} dan :count lagi di halaman detail|[2,*] dan :count lagi di halaman detail",
     "Funding you are looking for": "Pendanaan yang kamu cari",
     "Sort by": "Urutkan",
     "Best match": "Paling cocok",
@@ -462,5 +459,16 @@
     "Update my note": "Perbarui catatan saya",
     "See how my experience fits": "Lihat kecocokan pengalamanku",
     "Writing your note": "Menulis catatanmu",
-    "When you click, your major, semester, experiences and language scores (not your name, email or finances) are sent to Google Gemini to write this note. It is saved to your account and deleted with it.": "Saat kamu klik, jurusan, semester, pengalaman, dan nilai bahasamu (bukan nama, email, atau kondisi keuanganmu) dikirim ke Google Gemini untuk menulis catatan ini. Catatan disimpan di akunmu dan ikut terhapus bersama akunmu."
+    "When you click, your major, semester, experiences and language scores (not your name, email or finances) are sent to Google Gemini to write this note. It is saved to your account and deleted with it.": "Saat kamu klik, jurusan, semester, pengalaman, dan nilai bahasamu (bukan nama, email, atau kondisi keuanganmu) dikirim ke Google Gemini untuk menulis catatan ini. Catatan disimpan di akunmu dan ikut terhapus bersama akunmu.",
+    "Hide details": "Sembunyikan detail",
+    "Details": "Detail",
+    "Your preferences": "Preferensimu",
+    "See the full requirements": "Lihat semua persyaratan",
+    "with your preferences": "dengan preferensimu",
+    "Fits :percent% of your preferences": "Cocok dengan :percent% preferensimu",
+    ":fits of :total fit": ":fits dari :total cocok",
+    "Results": "Pengumuman",
+    ":met of :total requirements met": ":met dari :total persyaratan terpenuhi",
+    "{1} :count thing to check|[2,*] :count things to check": "{1} :count hal untuk dicek|[2,*] :count hal untuk dicek",
+    "match": "cocok"
 }

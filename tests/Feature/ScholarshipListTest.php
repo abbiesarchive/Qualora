@@ -190,7 +190,7 @@ class ScholarshipListTest extends TestCase
             ->assertSeeInOrder(['Home Grant', 'Abroad Grant', 'Gap Grant'])
             ->assertSee('You may be eligible')
             ->assertSee('Not a match yet')
-            ->assertSee('Fits your preferences')
+            ->assertSee('with your preferences')
             ->assertSee('GPA 3.50, required 3.90.');
     }
 
@@ -246,7 +246,7 @@ class ScholarshipListTest extends TestCase
             ->get(route('scholarships.index'))
             ->assertOk()
             ->assertSee('Complete your profile')
-            ->assertDontSee('Fits your preferences');
+            ->assertDontSee('with your preferences');
     }
 
     private function createScholarship(array $attributes = []): Scholarship
