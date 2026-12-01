@@ -15,7 +15,7 @@
     <body class="font-sans text-ink antialiased bg-cream">
         {{-- nav --}}
         <header class="sticky top-0 z-50 bg-cream">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <a href="/"><x-wordmark /></a>
                 <nav class="flex items-center gap-2 sm:gap-4 text-sm font-medium">
                     <x-language-switcher />
@@ -54,7 +54,7 @@
             </section>
 
             {{-- How it works --}}
-            <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
                 <h2 class="font-display text-3xl font-semibold text-center">{{ __('How it works') }}</h2>
                 <ol class="mt-10 grid gap-6 sm:grid-cols-3">
                     @foreach ([
@@ -73,7 +73,7 @@
 
             {{-- results look like --}}
             <section class="bg-cream-dark/60">
-                <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
                     <h2 class="font-display text-3xl font-semibold text-center">{{ __('Honest, gentle results') }}</h2>
                     <p class="mt-3 text-center text-ink-soft max-w-xl mx-auto">{{ __('No harsh verdicts. You see where you stand and what could change it.') }}</p>
 
@@ -119,7 +119,7 @@
         </main>
 
         <footer class="border-t border-cream-dark">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-sm text-ink-soft flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-sm text-ink-soft flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
                 <x-wordmark class="opacity-80" />
                 <p class="max-w-xl">{{ __("Qualora shows scholarships you may be eligible for. It is not a guarantee. Always verify requirements and deadlines on each scholarship's official site.") }}</p>
             </div>

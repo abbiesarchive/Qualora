@@ -1,10 +1,10 @@
 <section>
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
+        <h2 class="font-display text-xl font-semibold text-ink">
             {{ __('Name') }}
         </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
+        <p class="mt-1 text-sm text-ink-soft">
             {{ __('Update your name and student information used for scholarship recommendations.') }}
         </p>
     </header>
@@ -20,8 +20,8 @@
         </div>
 
         <div class="border-t border-cream-dark pt-6">
-            <h3 class="text-lg font-medium text-gray-900">{{ __('Student Information') }}</h3>
-            <p class="mt-1 text-sm text-gray-600">{{ __('These details are optional and can be updated at any time.') }}</p>
+            <h3 class="font-display text-xl font-semibold text-ink">{{ __('Student Information') }}</h3>
+            <p class="mt-1 text-sm text-ink-soft">{{ __('These details are optional and can be updated at any time.') }}</p>
 
             <div class="mt-6 grid gap-6 sm:grid-cols-2">
                 <div>

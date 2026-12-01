@@ -310,6 +310,35 @@ class EligibilityServiceTest extends TestCase
         $this->assertFalse($this->rule($result, 'age')['passed']);
     }
 
+    public function test_s1_level_passes_and_other_levels_fail(): void
+    {
+        $profile = $this->profile(['gpa' => 3.5]);
+
+        $this->assertTrue($this->rule($this->service->check($profile, $this->scholarship(['level' => 'S1'])), 'level')['passed']);
+        $this->assertTrue($this->rule($this->service->check($profile, $this->scholarship(['level' => 'S1/S2'])), 'level')['passed']);
+        $this->assertTrue($this->rule($this->service->check($profile, $this->scholarship(['level' => 'Sarjana (S1) & D4'])), 'level')['passed']);
+
+        $s2 = $this->service->check($profile, $this->scholarship(['level' => 'S2']));
+        $this->assertFalse($this->rule($s2, 'level')['passed']);
+        $this->assertSame(EligibilityService::NOT_ELIGIBLE, $s2['status']);
+
+        $this->assertFalse($this->rule($this->service->check($profile, $this->scholarship(['level' => 'Pascasarjana'])), 'level')['passed']);
+    }
+
+    public function test_no_level_stated_skips_the_level_rule(): void
+    {
+        $result = $this->service->check($this->profile(['gpa' => 3.5]), $this->scholarship(['level' => null]));
+
+        $this->assertNull($this->rule($result, 'level'));
+    }
+
+    public function test_min_age_on_the_scholarship_itself_is_checked(): void
+    {
+        $result = $this->service->check($this->profile(['age' => 17]), $this->scholarship(['min_age' => 18]));
+
+        $this->assertFalse($this->rule($result, 'age')['passed']);
+    }
+
     public function test_rank_orders_by_status_then_location_preference_then_deadline(): void
     {
         $profile = $this->profile(['gpa' => 3.5]);

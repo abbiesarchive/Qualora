@@ -7,7 +7,7 @@
 
     <div class="relative overflow-hidden">
         <div class="absolute inset-0 bg-aura-glow pointer-events-none" aria-hidden="true"></div>
-        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
+        <div class="relative max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
             <p class="text-sm font-semibold text-aura-700">{{ __('Your dashboard') }}</p>
             <h1 class="mt-1 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
                 {{ __('Welcome, :name.', ['name' => $firstName]) }}
@@ -20,7 +20,7 @@
         </div>
     </div>
 
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
         {{-- Profile completeness --}}
         <section class="rounded-2xl bg-white ring-1 ring-cream-dark p-5 shadow-sm"
             aria-labelledby="profile-heading">
@@ -81,7 +81,7 @@
         </div>
     </div>
 
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         @include('applications.tracker')
     </div>
 </x-app-layout>

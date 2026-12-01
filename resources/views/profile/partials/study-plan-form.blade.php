@@ -4,11 +4,11 @@
 
 <section>
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
+        <h2 class="font-display text-xl font-semibold text-ink">
             {{ __('What are you looking for?') }}
         </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
+        <p class="mt-1 text-sm text-ink-soft">
             {{ __('Optional. This only helps us suggest scholarships that fit your interests. It is not an application, and it never decides whether you may be eligible.') }}
         </p>
     </header>
@@ -36,6 +36,17 @@
                     @endforeach
                 </select>
                 <x-input-error class="mt-2" :messages="$errors->get('preferred_country')" />
+            </div>
+
+            <div>
+                <x-input-label for="preferred_funding" :value="__('Funding you are looking for')" />
+                <select id="preferred_funding" name="preferred_funding" form="profile-form" class="{{ $selectClass }}">
+                    <option value="">{{ __('No preference') }}</option>
+                    @foreach (\App\Models\UserStudyPlan::FUNDING as $value => $label)
+                        <option value="{{ $value }}" @selected(old('preferred_funding', $studyPlan?->preferred_funding) === $value)>{{ __($label) }}</option>
+                    @endforeach
+                </select>
+                <x-input-error class="mt-2" :messages="$errors->get('preferred_funding')" />
             </div>
         </div>
     </div>

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\UserStudyPlan;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 
@@ -33,6 +34,7 @@ class ScholarshipRules
             'min_gpa' => ['nullable', 'numeric', 'min:0', 'max:9.99'],
             'min_semester' => ['nullable', 'integer', 'min:1', 'max:255'],
             'max_semester' => ['nullable', 'integer', 'min:1', 'max:255'],
+            'min_age' => ['nullable', 'integer', 'min:1', 'max:255'],
             'max_age' => ['nullable', 'integer', 'min:1', 'max:255'],
             'requires_financial_need' => ['nullable', 'boolean'],
             'majors' => ['nullable', 'string'],
@@ -41,11 +43,14 @@ class ScholarshipRules
             'min_english_score' => ['nullable', 'numeric', 'min:0', 'max:9999.9'],
             'scholarship_type' => ['nullable', Rule::in(['full', 'partial'])],
             'is_abroad' => ['required', 'boolean'],
+            'study_field_category' => ['nullable', Rule::in(UserStudyPlan::FIELDS)],
+            'study_country' => ['nullable', 'string', 'max:255'],
             'other_requirements' => ['nullable', 'string'],
             'required_documents' => ['nullable', 'string'],
             'benefits' => ['nullable', 'string'],
             'open_date' => ['nullable', 'date'],
             'deadline' => ['nullable', 'date'],
+            'announcement_date' => ['nullable', 'date'],
             'official_url' => ['required', 'url', 'max:255'],
             'contact_info' => ['nullable', 'string', 'max:1000'],
             'last_verified' => ['required', 'date'],

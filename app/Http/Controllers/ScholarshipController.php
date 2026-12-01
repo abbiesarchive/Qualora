@@ -5,12 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\Scholarship;
 use App\Models\ScholarshipStudyRequirement;
 use App\Services\EligibilityService;
+use App\Services\FitNoteService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ScholarshipController extends Controller
 {
-    public function index(Request $request): View
+    private const PER_PAGE = 9;
+
+    public function index(Request $request, EligibilityService $eligibilityService): View
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -21,6 +26,7 @@ class ScholarshipController extends Controller
             'countries.*' => ['required', 'string', 'max:100'],
             'location' => ['nullable', 'in:domestic,abroad'],
             'view' => ['nullable', 'in:all,saved'],
+            'sort' => ['nullable', Rule::in(EligibilityService::SORTS)],
         ]);
 
         $selectedCountries = $filters['countries'] ?? [];
@@ -57,7 +63,7 @@ class ScholarshipController extends Controller
                 $query->whereNull('deadline')
                     ->orWhereDate('deadline', '>=', today());
             })
-            ->with(['eligibility', 'benefitsList'])
+            ->with(['eligibility', 'benefitsList', 'studyRequirements', 'documentsList'])
             ->when(($filters['view'] ?? 'all') === 'saved', function ($query) use ($request) {
                 $query->whereHas('savedBy', fn ($query) => $query->where('user_id', $request->user()->getKey()));
             })
@@ -83,12 +89,28 @@ class ScholarshipController extends Controller
                 'savedBy as is_saved' => fn ($query) => $query->where('user_id', $request->user()->getKey()),
                 'applications as is_applied' => fn ($query) => $query->where('user_id', $request->user()->getKey()),
             ])
-            ->orderBy('deadline')
-            ->paginate(9)
-            ->withQueryString();
+            ->get();
+
+        // Ranking needs every result's eligibility and preference fit, so it runs
+        // in PHP on the filtered list and the page is cut afterwards.
+        $profile = $request->user()->profile?->loadMissing('languages', 'studyPlan');
+        $sort = $filters['sort'] ?? 'best';
+        $ranked = $eligibilityService->rank($profile, $scholarships, $sort);
+
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $results = (new LengthAwarePaginator(
+            $ranked->forPage($page, self::PER_PAGE)->values(),
+            $ranked->count(),
+            self::PER_PAGE,
+            $page,
+            ['path' => $request->url(), 'pageName' => 'page'],
+        ))->withQueryString();
 
         return view('scholarships.index', [
-            'scholarships' => $scholarships,
+            'results' => $results,
+            'sort' => $sort,
+            'hasProfile' => $profile !== null,
+            'hasPreferences' => $profile?->studyPlan !== null && array_filter($profile->studyPlan->only(['study_field_category', 'preferred_country', 'preferred_funding'])) !== [],
             'filters' => $filters,
             'selectedCountries' => $selectedCountries,
             'countries' => $countries,
@@ -96,7 +118,7 @@ class ScholarshipController extends Controller
         ]);
     }
 
-    public function show(Request $request, Scholarship $scholarship, EligibilityService $eligibilityService): View
+    public function show(Request $request, Scholarship $scholarship, EligibilityService $eligibilityService, FitNoteService $fitNotes): View
     {
         $scholarship->load([
             'eligibility',
@@ -121,6 +143,9 @@ class ScholarshipController extends Controller
             'userApplication' => $userApplication,
             'match' => $match,
             'hasProfile' => $profile !== null,
+            // Cached AI note only; the AI is never called on page load.
+            'fitNote' => $fitNotes->cached($user, $scholarship),
+            'hasExperiences' => $profile !== null && $profile->experiences()->exists(),
         ]);
     }
 }

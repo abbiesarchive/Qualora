@@ -6,6 +6,7 @@ use App\Http\Controllers\Ai\ApplySuggestionsController;
 use App\Http\Controllers\Ai\ExplainController;
 use App\Http\Controllers\Ai\ExtractProfileController;
 use App\Http\Controllers\Ai\ExtractScholarshipsController;
+use App\Http\Controllers\Ai\FitNoteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProfileController;
@@ -75,6 +76,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/ai/explain', ExplainController::class)
         ->middleware(['verified', 'throttle:5,1'])
         ->name('ai.explain');
+    Route::post('/ai/fit-note', FitNoteController::class)
+        ->middleware(['verified', 'throttle:5,1'])
+        ->name('ai.fit-note');
     Route::post('/ai/extract-profile', ExtractProfileController::class)
         ->middleware(['verified', 'throttle:5,1'])
         ->name('ai.extract-profile');

@@ -58,6 +58,7 @@ class UserStudyPlanController extends Controller
         return [
             'study_field_category' => ['nullable', 'string', Rule::in(UserStudyPlan::FIELDS)],
             'preferred_country' => ['nullable', 'string', Rule::in(UserStudyPlan::LOCATIONS)],
+            'preferred_funding' => ['nullable', 'string', Rule::in(array_keys(UserStudyPlan::FUNDING))],
         ];
     }
 

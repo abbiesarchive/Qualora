@@ -174,6 +174,81 @@ class ScholarshipListTest extends TestCase
             ->assertSee('https://example.org/apply', false);
     }
 
+    public function test_best_match_puts_eligible_and_preferred_scholarships_first(): void
+    {
+        $user = User::factory()->create();
+        $profile = $user->profile()->create(['gpa' => 3.5]);
+        $profile->studyPlan()->create(['preferred_country' => 'Indonesia']);
+
+        $this->createScholarship(['name' => 'Gap Grant', 'min_gpa' => 3.9, 'deadline' => today()->addDays(2)]);
+        $this->createScholarship(['name' => 'Abroad Grant', 'min_gpa' => 3.0, 'is_abroad' => true, 'deadline' => today()->addDays(3)]);
+        $this->createScholarship(['name' => 'Home Grant', 'min_gpa' => 3.0, 'is_abroad' => false, 'deadline' => today()->addDays(30)]);
+
+        $this->actingAs($user)
+            ->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Home Grant', 'Abroad Grant', 'Gap Grant'])
+            ->assertSee('You may be eligible')
+            ->assertSee('Not a match yet')
+            ->assertSee('with your preferences')
+            ->assertSee('GPA 3.50, required 3.90.');
+    }
+
+    public function test_cards_say_what_to_add_when_profile_data_is_missing(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create(['major' => 'Informatika']);
+        $this->createScholarship(['name' => 'IELTS Grant', 'english_test_type' => 'IELTS', 'min_english_score' => 6.5]);
+
+        $this->actingAs($user)
+            ->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertSee('Add your details to check')
+            ->assertSee('Add your IELTS score to check this rule.');
+    }
+
+    public function test_cards_flag_written_rules_and_count_documents(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create(['gpa' => 3.5]);
+        $this->createScholarship([
+            'name' => 'Paper Grant',
+            'other_requirements' => 'Not receiving another scholarship.',
+            'required_documents' => ['Transcript', 'KTP', 'Essay'],
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertSee('Other written requirements we cannot check for you.')
+            ->assertSee('3 documents to prepare');
+    }
+
+    public function test_user_can_sort_by_deadline_or_name(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create(['gpa' => 3.5]);
+        $this->createScholarship(['name' => 'Beta', 'min_gpa' => 3.0, 'deadline' => today()->addDays(30)]);
+        $this->createScholarship(['name' => 'Alpha', 'min_gpa' => 3.9, 'deadline' => today()->addDays(10)]);
+
+        $this->actingAs($user)->get(route('scholarships.index'))->assertSeeInOrder(['Beta', 'Alpha']);
+        $this->actingAs($user)->get(route('scholarships.index', ['sort' => 'deadline']))->assertSeeInOrder(['Alpha', 'Beta']);
+        $this->actingAs($user)->get(route('scholarships.index', ['sort' => 'name']))->assertSeeInOrder(['Alpha', 'Beta']);
+        $this->actingAs($user)->get(route('scholarships.index', ['sort' => 'random']))->assertSessionHasErrors('sort');
+    }
+
+    public function test_users_without_a_profile_are_invited_to_complete_it(): void
+    {
+        $user = User::factory()->create();
+        $this->createScholarship(['name' => 'Any Grant']);
+
+        $this->actingAs($user)
+            ->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertSee('Complete your profile')
+            ->assertDontSee('with your preferences');
+    }
+
     private function createScholarship(array $attributes = []): Scholarship
     {
         return Scholarship::forceCreate($attributes + [

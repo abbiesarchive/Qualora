@@ -67,6 +67,20 @@
                     <option value="1" @selected($abroad === '1')>Abroad</option>
                 </select>
             </label>
+            <label>
+                <span class="mb-1 block text-sm font-medium">Study country</span>
+                <input name="study_country" maxlength="255" value="{{ old('study_country', $scholarship->study_country) }}" placeholder="e.g. Japan (leave empty if not stated)" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+            </label>
+            <label>
+                <span class="mb-1 block text-sm font-medium">Field of study</span>
+                @php($field = old('study_field_category', $scholarship->study_field_category))
+                <select name="study_field_category" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+                    <option value="">Open to all fields / not stated</option>
+                    @foreach (\App\Models\UserStudyPlan::FIELDS as $option)
+                        <option value="{{ $option }}" @selected($field === $option)>{{ $option }}</option>
+                    @endforeach
+                </select>
+            </label>
         </div>
     </section>
 
@@ -93,6 +107,10 @@
             <label>
                 <span class="mb-1 block text-sm font-medium">Maximum semester</span>
                 <input type="number" name="max_semester" min="1" max="255" value="{{ old('max_semester', $scholarship->max_semester) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+            </label>
+            <label>
+                <span class="mb-1 block text-sm font-medium">Minimum age</span>
+                <input type="number" name="min_age" min="1" max="255" value="{{ old('min_age', $scholarship->min_age) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
             </label>
             <label>
                 <span class="mb-1 block text-sm font-medium">Maximum age</span>
@@ -127,6 +145,10 @@
             <label>
                 <span class="mb-1 block text-sm font-medium">Deadline</span>
                 <input type="date" name="deadline" value="{{ old('deadline', $scholarship->deadline?->format('Y-m-d')) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+            </label>
+            <label>
+                <span class="mb-1 block text-sm font-medium">Results announced</span>
+                <input type="date" name="announcement_date" value="{{ old('announcement_date', $scholarship->announcement_date?->format('Y-m-d')) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
             </label>
             <label>
                 <span class="mb-1 block text-sm font-medium">Last verified *</span>

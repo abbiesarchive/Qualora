@@ -32,8 +32,8 @@
     }"
 >
     <header>
-        <h2 class="text-lg font-medium text-gray-900">{{ __('Language') }}</h2>
-        <p class="mt-1 text-sm text-gray-600">{{ __('Add any language test you have taken, such as IELTS or TOEFL. Optional.') }}</p>
+        <h2 class="font-display text-xl font-semibold text-ink">{{ __('Language') }}</h2>
+        <p class="mt-1 text-sm text-ink-soft">{{ __('Add any language test you have taken, such as IELTS or TOEFL. Optional.') }}</p>
     </header>
 
     @if ($errors->hasAny(['language_name', 'certificate_type', 'certificate_score']))
@@ -70,7 +70,7 @@
     </form>
 
     @if ($languages->isEmpty())
-        <p class="mt-6 rounded-xl border border-cream-dark bg-cream/40 p-4 text-sm text-gray-600">
+        <p class="mt-6 rounded-xl border border-cream-dark bg-cream/40 p-4 text-sm text-ink-soft">
             {{ __('No languages added yet.') }}
         </p>
     @else
@@ -87,14 +87,14 @@
                 <tbody class="divide-y divide-cream-dark bg-white">
             @foreach ($languages as $language)
                     <tr class="align-middle">
-                        <td class="whitespace-nowrap px-4 py-3 font-medium text-gray-900">{{ __($language->language_name) }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ $language->certificate_type ?: __('Not provided') }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ $language->certificate_score ?: __('Not provided') }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 font-medium text-ink">{{ __($language->language_name) }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-ink">{{ $language->certificate_type ?: __('Not provided') }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-ink">{{ $language->certificate_score ?: __('Not provided') }}</td>
                         <td class="px-4 py-3">
                             <div class="flex items-center justify-center gap-2">
                                 <button
                                     type="button"
-                                    class="inline-flex items-center rounded-lg border border-cream-dark px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-cream focus:outline-none focus:ring-2 focus:ring-brand-500"
+                                    class="inline-flex items-center rounded-lg border border-cream-dark px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-cream focus:outline-none focus:ring-2 focus:ring-brand-500"
                                     data-update-url="{{ route('profile.languages.update', $language->getKey()) }}"
                                     data-language-name="{{ $language->language_name }}"
                                     data-certificate-type="{{ $language->certificate_type }}"

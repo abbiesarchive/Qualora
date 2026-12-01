@@ -32,8 +32,8 @@
     }"
 >
     <header>
-        <h2 class="text-lg font-medium text-gray-900">{{ __('Experience') }}</h2>
-        <p class="mt-1 text-sm text-gray-600">{{ __('Manage your work, education, and other experience.') }}</p>
+        <h2 class="font-display text-xl font-semibold text-ink">{{ __('Experience') }}</h2>
+        <p class="mt-1 text-sm text-ink-soft">{{ __('Manage your work, education, and other experience.') }}</p>
     </header>
 
     @if ($errors->hasAny(['experience_type', 'experience_name', 'description']))
@@ -70,7 +70,7 @@
     </form>
 
     @if ($experiences->isEmpty())
-        <p class="mt-6 rounded-xl border border-cream-dark bg-cream/40 p-4 text-sm text-gray-600">
+        <p class="mt-6 rounded-xl border border-cream-dark bg-cream/40 p-4 text-sm text-ink-soft">
             {{ __('No experiences added yet.') }}
         </p>
     @else
@@ -87,14 +87,14 @@
                 <tbody class="divide-y divide-cream-dark bg-white">
             @foreach ($experiences as $experience)
                     <tr class="align-middle">
-                        <td class="whitespace-nowrap px-4 py-3 font-medium text-gray-900">{{ $experience->experience_name }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ $experience->experience_type ? __($experience->experience_type) : __('Not provided') }}</td>
-                        <td class="max-w-xs px-4 py-3 text-gray-700"><span class="line-clamp-2" title="{{ $experience->description }}">{{ $experience->description ?: __('Not provided') }}</span></td>
+                        <td class="whitespace-nowrap px-4 py-3 font-medium text-ink">{{ $experience->experience_name }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-ink">{{ $experience->experience_type ? __($experience->experience_type) : __('Not provided') }}</td>
+                        <td class="max-w-xs px-4 py-3 text-ink"><span class="line-clamp-2" title="{{ $experience->description }}">{{ $experience->description ?: __('Not provided') }}</span></td>
                         <td class="px-4 py-3">
                             <div class="flex items-center justify-center gap-2">
                                 <button
                                     type="button"
-                                    class="inline-flex items-center rounded-lg border border-cream-dark px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-cream focus:outline-none focus:ring-2 focus:ring-brand-500"
+                                    class="inline-flex items-center rounded-lg border border-cream-dark px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-cream focus:outline-none focus:ring-2 focus:ring-brand-500"
                                     data-update-url="{{ route('profile.experiences.update', $experience->getKey()) }}"
                                     data-experience-type="{{ $experience->experience_type }}"
                                     data-experience-name="{{ $experience->experience_name }}"

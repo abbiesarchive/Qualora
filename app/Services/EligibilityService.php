@@ -21,8 +21,15 @@ class EligibilityService
     /** A GPA shortfall up to this much counts as a near miss. */
     public const GPA_NEAR_MISS = 0.15;
 
-    /** Rules about the scholarship itself, not the student. */
-    private const SCHOLARSHIP_RULES = ['is_active', 'deadline'];
+    /** Qualora is for enrolled S1 students; these words in a scholarship's level mean S1 students fit. */
+    private const UNDERGRADUATE_LEVEL = '/\b(s1|d4|sarjana|bachelor\'?s?|undergraduate)\b/i';
+
+    /**
+     * Rules left out of "X of Y requirements met": the first two are about the
+     * scholarship itself, and level is the same for every Qualora user (S1).
+     * They still count toward the status.
+     */
+    private const SCHOLARSHIP_RULES = ['is_active', 'deadline', 'level'];
 
     public const ELIGIBLE = 'eligible';
 
@@ -43,6 +50,7 @@ class EligibilityService
         $checks = array_values(array_filter([
             $this->activeCheck($scholarship),
             $this->deadlineCheck($scholarship),
+            $this->levelCheck($scholarship),
             $this->gpaCheck($profile, $scholarship),
             $this->semesterCheck($profile, $scholarship),
             $this->ageCheck($profile, $scholarship),
@@ -73,26 +81,49 @@ class EligibilityService
         ];
     }
 
+    public const SORTS = ['best', 'deadline', 'name'];
+
     /**
-     * Check every scholarship and order the results: eligible, then almost, then
-     * not eligible. Inside a group, scholarships matching the student's preferred
-     * study location come first, then the nearest deadline.
+     * Check every scholarship and order the results.
+     *
+     * "best" (default): eligible, then almost, then not eligible. Inside a group,
+     * the best fit with the student's preferences comes first, then the larger
+     * share of requirements met, then the nearest deadline. Preferences never move
+     * a scholarship into another group.
+     * "deadline": nearest deadline first. "name": A to Z.
      *
      * @param  iterable<Scholarship>  $scholarships
-     * @return Collection<int, array{scholarship: Scholarship, result: array}>
+     * @return Collection<int, array{scholarship: Scholarship, result: array, preference: array}>
      */
-    public function rank(?Profile $profile, iterable $scholarships): Collection
+    public function rank(?Profile $profile, iterable $scholarships, string $sort = 'best'): Collection
     {
         $order = [self::ELIGIBLE => 0, self::ALMOST => 1, self::NOT_ELIGIBLE => 2];
+        $preferences = new PreferenceMatchService;
+
+        $byStatus = fn (array $a, array $b) => $order[$a['result']['status']] <=> $order[$b['result']['status']];
+        $byPreference = fn (array $a, array $b) => ($b['preference']['percent'] ?? -1) <=> ($a['preference']['percent'] ?? -1);
+        $byShareMet = fn (array $a, array $b) => $this->shareMet($b['result']) <=> $this->shareMet($a['result']);
+        $byDeadline = fn (array $a, array $b) => ($a['scholarship']->deadline?->timestamp ?? PHP_INT_MAX) <=> ($b['scholarship']->deadline?->timestamp ?? PHP_INT_MAX);
+        $byName = fn (array $a, array $b) => strnatcasecmp((string) $a['scholarship']->name, (string) $b['scholarship']->name);
 
         return collect($scholarships)
-            ->map(fn (Scholarship $s) => ['scholarship' => $s, 'result' => $this->check($profile, $s)])
-            ->sortBy([
-                fn (array $a, array $b) => $order[$a['result']['status']] <=> $order[$b['result']['status']],
-                fn (array $a, array $b) => $this->prefersLocation($profile, $b['scholarship']) <=> $this->prefersLocation($profile, $a['scholarship']),
-                fn (array $a, array $b) => ($a['scholarship']->deadline?->timestamp ?? PHP_INT_MAX) <=> ($b['scholarship']->deadline?->timestamp ?? PHP_INT_MAX),
+            ->map(fn (Scholarship $s) => [
+                'scholarship' => $s,
+                'result' => $this->check($profile, $s),
+                'preference' => $preferences->match($profile, $s),
             ])
+            ->sortBy(match ($sort) {
+                'deadline' => [$byDeadline, $byName],
+                'name' => [$byName],
+                default => [$byStatus, $byPreference, $byShareMet, $byDeadline, $byName],
+            })
             ->values();
+    }
+
+    /** Share of the student's requirements met; a scholarship with none counts as fully met. */
+    private function shareMet(array $result): float
+    {
+        return $result['total'] > 0 ? $result['met'] / $result['total'] : 1.0;
     }
 
     private function activeCheck(Scholarship $s): array
@@ -126,6 +157,24 @@ class EligibilityService
             passed: $open,
             detail: $open ? __('The deadline is :date.', ['date' => $date]) : __('The deadline passed on :date.', ['date' => $date]),
         );
+    }
+
+    /**
+     * Every Qualora user is an enrolled S1 student, so this compares the scholarship's
+     * stated level with S1. A level that does not mention S1 (or an equivalent) fails.
+     */
+    private function levelCheck(Scholarship $s): ?array
+    {
+        if ($this->blank($s->level)) {
+            return null;
+        }
+
+        $level = trim($s->level);
+        $ok = (bool) preg_match(self::UNDERGRADUATE_LEVEL, $level);
+
+        return $this->makeCheck('level', __('Degree level'), $level, 'S1', $ok, $ok
+            ? __('Open to S1 students like you.')
+            : __('This scholarship is for :level students, and Qualora is for S1 students.', ['level' => $level]));
     }
 
     private function gpaCheck(?Profile $p, Scholarship $s): ?array
@@ -346,17 +395,6 @@ class EligibilityService
     private function blank(mixed $value): bool
     {
         return $value === null || trim((string) $value) === '';
-    }
-
-    private function prefersLocation(?Profile $p, Scholarship $s): int
-    {
-        $wants = $p?->studyPlan?->preferred_country;
-
-        return match (true) {
-            $wants === null, $wants === '', $wants === 'Open to anywhere' => 0,
-            $wants === 'Indonesia' => $s->is_abroad ? 0 : 1,
-            default => $s->is_abroad ? 1 : 0,
-        };
     }
 
     private function unknown(string $rule, string $label, string $requirement, string $detail): array
