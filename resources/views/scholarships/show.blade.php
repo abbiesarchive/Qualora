@@ -46,6 +46,11 @@
                             {{ __(ucfirst($scholarship->scholarship_type)) }}
                         </span>
                     @endif
+                    @if ($scholarship->study_country)
+                        <span class="rounded-full bg-sage-100 px-3.5 py-1 text-xs font-semibold text-sage-800">
+                            {{ __('Country') }}: {{ $scholarship->study_country }}
+                        </span>
+                    @endif
                     <span @class([
                         'rounded-full px-3.5 py-1 text-xs font-semibold',
                         'bg-sage-100 text-sage-800' => $scholarship->is_active,

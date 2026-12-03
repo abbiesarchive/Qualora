@@ -136,14 +136,14 @@
                                     <textarea name="items[{{ $i }}][majors]" rows="4" class="{{ $inputClass }}">{{ $list($v('majors')) }}</textarea></label>
                                 <label><span class="{{ $label }}">Nationalities (one per line, empty = any)</span>
                                     <textarea name="items[{{ $i }}][allowed_nationalities]" rows="2" class="{{ $inputClass }}">{{ $list($v('allowed_nationalities')) }}</textarea></label>
-                                <label><span class="{{ $label }}">Location *</span>
-                                    @php($abroad = (string) ($v('is_abroad') === null ? 0 : (int) $v('is_abroad')))
-                                    <select name="items[{{ $i }}][is_abroad]" required class="{{ $inputClass }}">
-                                        <option value="0" @selected($abroad === '0')>Domestic</option>
-                                        <option value="1" @selected($abroad === '1')>Abroad</option>
+                                <label><span class="{{ $label }}">Scholarship location *</span>
+                                    @php($country = $v('study_country'))
+                                    <select name="items[{{ $i }}][study_country]" required class="{{ $inputClass }}">
+                                        <option value="">Select a country</option>
+                                        @foreach ($countries as $option)
+                                            <option value="{{ $option }}" @selected($country === $option)>{{ $option }}</option>
+                                        @endforeach
                                     </select></label>
-                                <label><span class="{{ $label }}">Study country (if stated)</span>
-                                    <input name="items[{{ $i }}][study_country]" value="{{ $v('study_country') }}" maxlength="255" class="{{ $inputClass }}"></label>
                                 <label class="sm:col-span-2"><span class="{{ $label }}">Field of study (empty = open to all fields)</span>
                                     @php($field = $v('study_field_category'))
                                     <select name="items[{{ $i }}][study_field_category]" class="{{ $inputClass }}">

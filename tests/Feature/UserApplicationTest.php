@@ -37,6 +37,7 @@ class UserApplicationTest extends TestCase
                 'provider' => 'Test Provider',
                 'level' => 'S1',
                 'official_url' => 'https://example.org',
+                'study_country' => $i === 1 ? 'Japan' : null,
                 'year' => 2026,
                 'is_active' => true,
                 'last_verified' => today(),
@@ -51,7 +52,9 @@ class UserApplicationTest extends TestCase
         }
 
         $response = $this->actingAs($user)->get(route('dashboard'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Country')
+            ->assertSee('Japan');
 
         for ($i = 1; $i <= 5; $i++) {
             $response->assertSee("Tracked Scholarship {$i}");

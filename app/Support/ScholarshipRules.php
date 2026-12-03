@@ -42,9 +42,8 @@ class ScholarshipRules
             'english_test_type' => ['nullable', 'string', 'max:255'],
             'min_english_score' => ['nullable', 'numeric', 'min:0', 'max:9999.9'],
             'scholarship_type' => ['nullable', Rule::in(['full', 'partial'])],
-            'is_abroad' => ['required', 'boolean'],
             'study_field_category' => ['nullable', Rule::in(UserStudyPlan::FIELDS)],
-            'study_country' => ['nullable', 'string', 'max:255'],
+            'study_country' => ['required', 'string', Rule::in(config('countries'))],
             'other_requirements' => ['nullable', 'string'],
             'required_documents' => ['nullable', 'string'],
             'benefits' => ['nullable', 'string'],
@@ -60,12 +59,12 @@ class ScholarshipRules
     }
 
     /**
-     * Turn the comma/newline text fields into arrays.
+     * Convert admin input into normalized scholarship attributes.
      *
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
      */
-    public static function normalizeListFields(array $validated): array
+    public static function normalizeForStorage(array $validated): array
     {
         foreach (self::LIST_FIELDS as $field) {
             $text = $validated[$field] ?? '';
@@ -76,6 +75,8 @@ class ScholarshipRules
             $items = preg_split($separator, $text) ?: [];
             $validated[$field] = array_values(array_unique(array_filter(array_map('trim', $items))));
         }
+
+        $validated['is_abroad'] = $validated['study_country'] !== 'Indonesia';
 
         return $validated;
     }

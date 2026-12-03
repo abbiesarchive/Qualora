@@ -34,7 +34,7 @@
                     'Maximum semester' => $scholarship->max_semester,
                     'Maximum age' => $scholarship->max_age,
                     'Financial need required' => $scholarship->requires_financial_need === null ? null : ($scholarship->requires_financial_need ? 'Yes' : 'No'),
-                    'Scholarship location' => $scholarship->is_abroad ? 'Abroad' : 'Domestic',
+                    'Scholarship location' => $scholarship->study_country,
                     'English test' => $scholarship->english_test_type,
                     'Minimum English score' => $scholarship->min_english_score,
                     'Allowed nationalities' => $scholarship->allowed_nationalities ? implode(', ', $scholarship->allowed_nationalities) : null,

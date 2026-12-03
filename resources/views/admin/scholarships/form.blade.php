@@ -61,15 +61,13 @@
             </label>
             <label>
                 <span class="mb-1 block text-sm font-medium">Scholarship location *</span>
-                @php($abroad = (string) old('is_abroad', $scholarship->exists ? (int) $scholarship->is_abroad : 0))
-                <select name="is_abroad" required class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
-                    <option value="0" @selected($abroad === '0')>Domestic</option>
-                    <option value="1" @selected($abroad === '1')>Abroad</option>
+                @php($country = old('study_country', $scholarship->study_country))
+                <select name="study_country" required class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+                    <option value="">Select a country</option>
+                    @foreach ($countries as $option)
+                        <option value="{{ $option }}" @selected($country === $option)>{{ $option }}</option>
+                    @endforeach
                 </select>
-            </label>
-            <label>
-                <span class="mb-1 block text-sm font-medium">Study country</span>
-                <input name="study_country" maxlength="255" value="{{ old('study_country', $scholarship->study_country) }}" placeholder="e.g. Japan (leave empty if not stated)" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
             </label>
             <label>
                 <span class="mb-1 block text-sm font-medium">Field of study</span>

@@ -27,6 +27,7 @@ class ScholarshipImportController extends Controller
     {
         return view('admin.scholarships.import', [
             'import' => $request->session()->get(self::SESSION_KEY),
+            'countries' => config('countries'),
         ]);
     }
 
@@ -56,7 +57,7 @@ class ScholarshipImportController extends Controller
                 continue;
             }
 
-            $data = ScholarshipRules::normalizeListFields($validator->validated());
+            $data = ScholarshipRules::normalizeForStorage($validator->validated());
             $key = mb_strtolower($data['name']).'|'.$data['year'];
 
             if (isset($seen[$key])) {

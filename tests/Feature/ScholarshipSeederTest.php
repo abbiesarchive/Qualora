@@ -17,6 +17,7 @@ class ScholarshipSeederTest extends TestCase
         $this->seed(ScholarshipSeeder::class);
 
         $this->assertSame(5, Scholarship::count());
+        $this->assertSame(5, Scholarship::where('study_country', 'Indonesia')->count());
         $this->assertSame(0, Scholarship::whereNull('official_url')->orWhereNull('last_verified')->count());
         $this->assertTrue(Scholarship::where('deadline', '<', today())->doesntExist());
     }
