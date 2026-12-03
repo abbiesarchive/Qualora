@@ -17,7 +17,7 @@ class LocaleTest extends TestCase
     private function scholarship(array $attrs = []): Scholarship
     {
         return Scholarship::forceCreate($attrs + [
-            'name' => 'Locale Test', 'provider' => 'Test Foundation', 'level' => 'S1',
+            'name' => 'Locale Test', 'provider' => 'Test Foundation', 'level' => 'S2',
             'official_url' => 'https://example.org', 'last_verified' => today(),
             'year' => 2026, 'is_active' => true, 'min_gpa' => 3.25,
         ]);
@@ -90,13 +90,13 @@ class LocaleTest extends TestCase
     public function test_eligibility_reasons_are_translated_but_the_numbers_stay_exact(): void
     {
         $user = User::factory()->create();
-        $user->profile()->create(['gpa' => 3.20]);
+        $user->profile()->create(['gpa' => 3.20, 'target_degree' => 'S2']);
 
         $this->actingAs($user)->withCookie('locale', 'id')->get(route('scholarships.show', $this->scholarship()))
             ->assertOk()
             ->assertSee('Hampir sampai')
             ->assertSee('IPK 3.20, dibutuhkan 3.25')
-            ->assertSee('0 dari 1 syarat terpenuhi.')
+            ->assertSee('1 dari 2 syarat terpenuhi.')
             ->assertSee('bukan jaminan');
     }
 
@@ -117,7 +117,7 @@ class LocaleTest extends TestCase
     public function test_the_switch_never_changes_eligibility_results(): void
     {
         $user = User::factory()->create();
-        $user->profile()->create(['gpa' => 3.20]);
+        $user->profile()->create(['gpa' => 3.20, 'target_degree' => 'S2']);
         $scholarship = $this->scholarship();
 
         $service = app(EligibilityService::class);

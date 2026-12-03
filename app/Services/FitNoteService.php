@@ -120,7 +120,8 @@ TXT;
     {
         return [
             'major' => $profile->major,
-            'semester' => $profile->semester,
+            'academic_status' => $profile->academic_status,
+            'target_degree' => $profile->target_degree,
             'experiences' => $profile->experiences->map(fn ($e) => [
                 'type' => $e->experience_type,
                 'name' => $e->experience_name,
@@ -130,7 +131,7 @@ TXT;
                 'language' => $l->language_name,
                 'certificate' => trim($l->certificate_type.' '.$l->certificate_score),
             ]))->values()->all(),
-            'wants_to_study' => $profile->studyPlan?->study_field_category,
+            'wants_to_study' => $profile->studyPlan?->study_field_categories ?? [],
         ];
     }
 

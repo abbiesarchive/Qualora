@@ -12,8 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * suggest scholarships; never to pass or fail an eligibility rule.
  */
 #[Fillable([
-    'study_field_category',
-    'preferred_country',
+    'study_field_categories',
+    'preferred_countries',
     'preferred_funding',
 ])]
 class UserStudyPlan extends Model
@@ -56,6 +56,34 @@ class UserStudyPlan extends Model
     protected $keyType = 'string';
 
     public $timestamps = false;
+
+    /** The multi-select preferences, each stored as a JSON list. */
+    public const LIST_FIELDS = ['study_field_categories', 'preferred_countries'];
+
+    protected function casts(): array
+    {
+        return [
+            'study_field_categories' => 'array',
+            'preferred_countries' => 'array',
+        ];
+    }
+
+    /**
+     * Form input for a multi-select: drop blanks (the hidden "nothing picked" input)
+     * and duplicates. An empty choice is stored as null, meaning "no preference".
+     *
+     * @return list<mixed>|null
+     */
+    public static function cleanList(mixed $value): ?array
+    {
+        if (! is_array($value)) {
+            return $value === null || $value === '' ? null : [$value];
+        }
+
+        $items = array_values(array_unique(array_filter($value, fn ($v) => $v !== null && $v !== ''), SORT_REGULAR));
+
+        return $items === [] ? null : $items;
+    }
 
     public function profile(): BelongsTo
     {

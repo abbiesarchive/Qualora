@@ -127,7 +127,7 @@ class ScholarshipListTest extends TestCase
         $user = User::factory()->create();
         $row = [
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'scholarship_type' => 'full',
             'is_abroad' => false,
             'official_url' => 'https://example.org/apply',
@@ -202,7 +202,7 @@ class ScholarshipListTest extends TestCase
     {
         $user = User::factory()->create();
         $profile = $user->profile()->create(['gpa' => 3.5]);
-        $profile->studyPlan()->create(['preferred_country' => 'Indonesia']);
+        $profile->studyPlan()->create(['preferred_countries' => ['Indonesia']]);
 
         $this->createScholarship(['name' => 'Gap Grant', 'min_gpa' => 3.9, 'deadline' => today()->addDays(2)]);
         $this->createScholarship(['name' => 'Abroad Grant', 'min_gpa' => 3.0, 'is_abroad' => true, 'deadline' => today()->addDays(3)]);
@@ -278,7 +278,7 @@ class ScholarshipListTest extends TestCase
         return Scholarship::forceCreate($attributes + [
             'name' => 'Test Scholarship '.uniqid(),
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'scholarship_type' => 'full',
             'official_url' => 'https://example.org/apply',
             'last_verified' => today(),

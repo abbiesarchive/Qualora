@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ScholarshipController as AdminScholarshipController;
+use App\Http\Controllers\Admin\ScholarshipDraftController;
 use App\Http\Controllers\Admin\ScholarshipImportController;
 use App\Http\Controllers\Ai\ApplySuggestionsController;
 use App\Http\Controllers\Ai\ExplainController;
@@ -40,6 +41,9 @@ Route::middleware(['auth', 'admin'])
         Route::post('ai/extract-scholarships', ExtractScholarshipsController::class)
             ->middleware('throttle:5,1')
             ->name('ai.extract-scholarships');
+        Route::get('scholarship-drafts', [ScholarshipDraftController::class, 'index'])->name('drafts.index');
+        Route::post('scholarship-drafts/{draft}/review', [ScholarshipDraftController::class, 'review'])->name('drafts.review');
+        Route::delete('scholarship-drafts/{draft}', [ScholarshipDraftController::class, 'discard'])->name('drafts.discard');
         Route::resource('scholarships', AdminScholarshipController::class);
     });
 

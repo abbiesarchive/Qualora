@@ -81,8 +81,9 @@ class GeminiService
         try {
             $response = Http::withHeaders(['x-goog-api-key' => $key])
                 ->timeout(config('services.gemini.timeout'))
-                // Retry twice, only when Google says "too many requests" (429).
-                ->retry(2, 2000, fn ($e) => $e instanceof RequestException && $e->response->status() === 429, throw: false)
+                // Retry twice, only when Google says "too many requests" (429) or
+                // "busy, try again later" (503).
+                ->retry(2, 2000, fn ($e) => $e instanceof RequestException && in_array($e->response->status(), [429, 503], true), throw: false)
                 ->post($url, $body);
         } catch (ConnectionException $e) {
             Log::warning('Gemini connection failed', ['error' => $e->getMessage()]);

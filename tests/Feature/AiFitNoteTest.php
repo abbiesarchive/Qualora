@@ -24,7 +24,7 @@ class AiFitNoteTest extends TestCase
         return Scholarship::forceCreate([
             'name' => 'Leader Scholarship',
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'other_requirements' => 'Active in student organizations. Has a community project.',
             'official_url' => 'https://example.org/apply',
             'last_verified' => today(),

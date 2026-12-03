@@ -75,10 +75,10 @@ class ProfileController extends Controller
     {
         $validated = $request->validated();
         $profileFields = [
-            'campus', 'major', 'semester', 'gpa', 'age', 'nationality',
-            'has_financial_need',
+            'academic_status', 'target_degree', 'campus', 'major', 'gpa', 'age', 'nationality',
+            'work_experience_years', 'is_civil_servant', 'has_financial_need',
         ];
-        $studyPlanFields = ['study_field_category', 'preferred_country', 'preferred_funding'];
+        $studyPlanFields = ['study_field_categories', 'preferred_countries', 'preferred_funding'];
         $profileData = Arr::only($validated, $profileFields);
         $studyPlanData = Arr::only($validated, $studyPlanFields);
         $userData = Arr::except($validated, [...$profileFields, ...$studyPlanFields]);

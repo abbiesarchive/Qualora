@@ -52,6 +52,17 @@
                 </div>
             </form>
         @else
+            @if (! empty($import['draft_ids']))
+                <div role="status" class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-cream px-4 py-3 text-sm text-ink">
+                    <p>These drafts came from the discovery tool. Saving marks the ticked ones as approved and the unticked ones as discarded.</p>
+                    <form method="POST" action="{{ route('admin.scholarships.import.discard') }}">
+                        @csrf @method('DELETE')
+                        <input type="hidden" name="keep" value="1">
+                        <button type="submit" class="font-semibold text-brand-700 hover:text-brand-900">Leave for later</button>
+                    </form>
+                </div>
+            @endif
+
             @if ($import['skipped'] > 0)
                 <div role="status" class="mt-5 rounded-xl bg-cream px-4 py-3 text-sm text-ink">
                     {{ $import['skipped'] }} item(s) from the AI were left out because they did not pass validation. Add them by hand if needed.
@@ -80,6 +91,8 @@
                     @foreach ($import['items'] as $i => $item)
                         @php
                             $v = fn ($field) => old("items.$i.$field", $item[$field] ?? null);
+                            // Yes/no selects: AI false must stay "0", not become "" (Not stated).
+                            $yn = fn ($field) => is_bool($raw = $v($field)) ? (string) (int) $raw : (string) $raw;
                             $included = session()->hasOldInput() ? old("items.$i.include") : true;
                         @endphp
                         <section class="rounded-2xl bg-white p-5 ring-1 ring-cream-dark">
@@ -110,12 +123,24 @@
                                     <input type="number" min="1" name="items[{{ $i }}][min_age]" value="{{ $v('min_age') }}" class="{{ $inputClass }}"></label>
                                 <label><span class="{{ $label }}">Maximum age</span>
                                     <input type="number" min="1" name="items[{{ $i }}][max_age]" value="{{ $v('max_age') }}" class="{{ $inputClass }}"></label>
-                                <label><span class="{{ $label }}">Minimum semester</span>
-                                    <input type="number" min="1" name="items[{{ $i }}][min_semester]" value="{{ $v('min_semester') }}" class="{{ $inputClass }}"></label>
-                                <label><span class="{{ $label }}">Maximum semester</span>
-                                    <input type="number" min="1" name="items[{{ $i }}][max_semester]" value="{{ $v('max_semester') }}" class="{{ $inputClass }}"></label>
+                                <label><span class="{{ $label }}">Finished previous degree required</span>
+                                    @php($degree_completed = $yn('requires_degree_completed'))
+                                    <select name="items[{{ $i }}][requires_degree_completed]" class="{{ $inputClass }}">
+                                        <option value="">Not stated</option>
+                                        <option value="1" @selected($degree_completed === '1')>Yes</option>
+                                        <option value="0" @selected($degree_completed === '0')>No</option>
+                                    </select></label>
+                                <label><span class="{{ $label }}">Minimum work experience (years)</span>
+                                    <input type="number" min="0" max="50" step="0.5" name="items[{{ $i }}][min_experience_years]" value="{{ $v('min_experience_years') }}" class="{{ $inputClass }}"></label>
+                                <label><span class="{{ $label }}">Civil servants (ASN) only</span>
+                                    @php($civil_servant = $yn('requires_civil_servant'))
+                                    <select name="items[{{ $i }}][requires_civil_servant]" class="{{ $inputClass }}">
+                                        <option value="">Not stated</option>
+                                        <option value="1" @selected($civil_servant === '1')>Yes</option>
+                                        <option value="0" @selected($civil_servant === '0')>No</option>
+                                    </select></label>
                                 <label><span class="{{ $label }}">Financial need required</span>
-                                    @php($fn = (string) $v('requires_financial_need'))
+                                    @php($fn = $yn('requires_financial_need'))
                                     <select name="items[{{ $i }}][requires_financial_need]" class="{{ $inputClass }}">
                                         <option value="">Not stated</option>
                                         <option value="1" @selected($fn === '1')>Yes</option>

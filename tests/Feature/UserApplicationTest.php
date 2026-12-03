@@ -35,7 +35,7 @@ class UserApplicationTest extends TestCase
             $scholarship = Scholarship::forceCreate([
                 'name' => "Tracked Scholarship {$i}",
                 'provider' => 'Test Provider',
-                'level' => 'S1',
+                'level' => 'S2',
                 'official_url' => 'https://example.org',
                 'study_country' => $i === 1 ? 'Japan' : null,
                 'year' => 2026,
@@ -67,7 +67,7 @@ class UserApplicationTest extends TestCase
         $scholarship = Scholarship::forceCreate([
             'name' => 'Test Tracker Scholarship',
             'provider' => 'Test Provider',
-            'level' => 'S1',
+            'level' => 'S2',
             'official_url' => 'https://example.org',
             'year' => 2026,
             'is_active' => true,
@@ -96,7 +96,7 @@ class UserApplicationTest extends TestCase
         $scholarship = Scholarship::forceCreate([
             'name' => 'Status Test Scholarship',
             'provider' => 'Test Provider',
-            'level' => 'S1',
+            'level' => 'S2',
             'official_url' => 'https://example.org',
             'year' => 2026,
             'is_active' => true,
@@ -129,7 +129,7 @@ class UserApplicationTest extends TestCase
         $scholarship = Scholarship::forceCreate([
             'name' => 'Delete Test Scholarship',
             'provider' => 'Test Provider',
-            'level' => 'S1',
+            'level' => 'S2',
             'official_url' => 'https://example.org',
             'year' => 2026,
             'is_active' => true,

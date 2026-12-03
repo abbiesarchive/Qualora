@@ -34,7 +34,7 @@ class DashboardTest extends TestCase
     {
         $user = User::factory()->create();
         $row = [
-            'provider' => 'Test Foundation', 'level' => 'S1', 'scholarship_type' => 'full',
+            'provider' => 'Test Foundation', 'level' => 'S2', 'scholarship_type' => 'full',
             'is_abroad' => false, 'official_url' => 'https://example.org/apply',
             'last_verified' => today(), 'year' => 2026, 'is_active' => true,
         ];
@@ -53,7 +53,7 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         $base = [
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'official_url' => 'https://example.org/apply',
             'year' => 2026,
             'is_active' => true,

@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Http;
  */
 class PageTextFetcher
 {
+    public const USER_AGENT = 'Qualora admin importer';
+
     private const MAX_REDIRECTS = 3;
 
     private const MAX_BYTES = 1_500_000;
@@ -23,19 +25,63 @@ class PageTextFetcher
     private const MIN_TEXT_CHARS = 200;
 
     /**
+     * One page's readable text, cut to what the extraction box accepts.
+     *
      * @throws PageFetchException
      */
     public function fetch(string $url): string
     {
-        $body = null;
+        return mb_substr($this->fetchPage($url)['text'], 0, ScholarshipExtractionService::SOURCE_MAX_CHARS);
+    }
 
+    /**
+     * One HTML page: where it ended up after redirects, its raw HTML (to read its
+     * links) and its readable text.
+     *
+     * @return array{url: string, html: string, text: string}
+     *
+     * @throws PageFetchException
+     */
+    public function fetchPage(string $url, string $userAgent = self::USER_AGENT): array
+    {
+        $page = $this->download($url, $userAgent);
+
+        if ($page['status'] >= 400) {
+            throw new PageFetchException('That page returned an error ('.$page['status'].'). Paste the text instead.', $page['status']);
+        }
+
+        $type = $page['type'];
+        if ($type !== '' && ! str_contains($type, 'text/html') && ! str_contains($type, 'text/plain')) {
+            throw new PageFetchException('Only normal web pages can be read here (not PDFs or images). Paste the text instead.');
+        }
+
+        $text = $this->toText($page['body']);
+
+        if (mb_strlen($text) < self::MIN_TEXT_CHARS) {
+            throw new PageFetchException('That page has almost no readable text (it may need JavaScript). Paste the text instead.');
+        }
+
+        return ['url' => $page['url'], 'html' => $page['body'], 'text' => $text];
+    }
+
+    /**
+     * The raw response for a URL, following redirects safely. An HTTP error is
+     * returned as a status, not thrown, so callers such as the robots.txt check
+     * can treat "404" as "no rules".
+     *
+     * @return array{url: string, status: int, type: string, body: string}
+     *
+     * @throws PageFetchException when the address is not allowed or cannot be reached
+     */
+    public function download(string $url, string $userAgent = self::USER_AGENT): array
+    {
         for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
             [$host, $ip, $port] = $this->resolveSafely($url);
 
             try {
                 $response = Http::timeout(10)
                     ->withoutRedirecting()
-                    ->withHeaders(['User-Agent' => 'Qualora admin importer'])
+                    ->withHeaders(['User-Agent' => $userAgent])
                     ->withOptions(['curl' => [CURLOPT_RESOLVE => ["$host:$port:$ip"]]])
                     ->get($url);
             } catch (ConnectionException) {
@@ -52,30 +98,15 @@ class PageTextFetcher
                 continue;
             }
 
-            if ($response->failed()) {
-                throw new PageFetchException('That page returned an error ('.$response->status().'). Paste the text instead.');
-            }
-
-            $type = strtolower($response->header('Content-Type'));
-            if ($type !== '' && ! str_contains($type, 'text/html') && ! str_contains($type, 'text/plain')) {
-                throw new PageFetchException('Only normal web pages can be read here (not PDFs or images). Paste the text instead.');
-            }
-
-            $body = substr($response->body(), 0, self::MAX_BYTES);
-            break;
+            return [
+                'url' => $url,
+                'status' => $response->status(),
+                'type' => strtolower($response->header('Content-Type')),
+                'body' => substr($response->body(), 0, self::MAX_BYTES),
+            ];
         }
 
-        if ($body === null) {
-            throw new PageFetchException('That page redirected too many times. Paste the text instead.');
-        }
-
-        $text = $this->toText($body);
-
-        if (mb_strlen($text) < self::MIN_TEXT_CHARS) {
-            throw new PageFetchException('That page has almost no readable text (it may need JavaScript). Paste the text instead.');
-        }
-
-        return mb_substr($text, 0, ScholarshipExtractionService::SOURCE_MAX_CHARS);
+        throw new PageFetchException('That page redirected too many times. Paste the text instead.');
     }
 
     /**

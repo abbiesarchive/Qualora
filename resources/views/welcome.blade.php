@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="description" content="{{ __('Qualora helps S1 students find scholarships they may be eligible for. Discover where you belong.') }}">
+        <meta name="description" content="{{ __("Qualora helps you find master's and PhD scholarships you may be eligible for. Discover where you belong.") }}">
 
         <title>{{ config('app.name') }} · {{ __('Discover where you belong.') }}</title>
 
@@ -35,7 +35,7 @@
             <section class="relative overflow-hidden">
                 <div class="absolute inset-0 bg-aura-glow pointer-events-none" aria-hidden="true"></div>
                 <div class="relative max-w-3xl mx-auto px-4 sm:px-6 pt-16 pb-20 sm:pt-24 sm:pb-28 text-center">
-                    <p class="inline-block rounded-full bg-aura-100 text-aura-700 text-xs font-semibold tracking-wide px-3 py-1">{{ __('For enrolled S1 students') }}</p>
+                    <p class="inline-block rounded-full bg-aura-100 text-aura-700 text-xs font-semibold tracking-wide px-3 py-1">{{ __("For future master's and PhD students") }}</p>
                     <h1 class="mt-6 font-display text-4xl sm:text-6xl font-semibold leading-tight tracking-tight">
                         {{ __('Discover where you') }} <span class="text-transparent bg-clip-text bg-aura-gradient">{{ __('belong.') }}</span>
                     </h1>
@@ -83,7 +83,7 @@
                             <h3 class="mt-4 font-display text-lg font-semibold">{{ __('Example scholarship') }}</h3>
                             <ul class="mt-3 space-y-1.5 text-sm text-ink-soft">
                                 <li><span class="text-sage-600">✓</span> {{ __('GPA 3.40, required 3.25') }}</li>
-                                <li><span class="text-sage-600">✓</span> {{ __('Semester 5, open to 3 to 7') }}</li>
+                                <li><span class="text-sage-600">✓</span> {{ __('Open to S2 applicants like you') }}</li>
                             </ul>
                         </article>
 
@@ -92,7 +92,7 @@
                             <h3 class="mt-4 font-display text-lg font-semibold">{{ __('Example scholarship') }}</h3>
                             <ul class="mt-3 space-y-1.5 text-sm text-ink-soft">
                                 <li><span class="text-glow-500">●</span> {{ __('GPA 3.20, required 3.25. Just 0.05 away.') }}</li>
-                                <li><span class="text-sage-600">✓</span> {{ __('Semester 5, open to 3 to 7') }}</li>
+                                <li><span class="text-sage-600">✓</span> {{ __('Open to S2 applicants like you') }}</li>
                             </ul>
                         </article>
 
@@ -100,7 +100,7 @@
                             <span class="inline-block rounded-full bg-clay-100 text-clay-800 text-xs font-semibold px-3 py-1">{{ __('Not a match yet') }}</span>
                             <h3 class="mt-4 font-display text-lg font-semibold">{{ __('Example scholarship') }}</h3>
                             <ul class="mt-3 space-y-1.5 text-sm text-ink-soft">
-                                <li><span class="text-clay-600">○</span> {{ __('Open to semesters 7 to 8') }}</li>
+                                <li><span class="text-clay-600">○</span> {{ __('Needs 2 years of work experience') }}</li>
                                 <li><span class="text-clay-600">○</span> {{ __('Needs a different English test') }}</li>
                             </ul>
                         </article>

@@ -44,8 +44,8 @@ class PreferenceMatchService
         $plan = $profile?->studyPlan;
 
         $items = array_values(array_filter([
-            $this->fieldItem($plan?->study_field_category, $scholarship),
-            $this->locationItem($plan?->preferred_country, $scholarship),
+            $this->fieldItem($this->picks($plan?->study_field_categories), $scholarship),
+            $this->locationItem($this->picks($plan?->preferred_countries), $scholarship),
             $this->fundingItem($plan?->preferred_funding, $scholarship),
         ]));
 
@@ -77,12 +77,14 @@ class PreferenceMatchService
         };
     }
 
-    private function fieldItem(?string $wanted, Scholarship $s): ?array
+    /** @param  list<string>  $wanted  any of these fits */
+    private function fieldItem(array $wanted, Scholarship $s): ?array
     {
-        if ($this->blank($wanted)) {
+        if ($wanted === []) {
             return null;
         }
 
+        $label = __('Field of interest');
         $fields = $this->studyRequirements($s)
             ->pluck('study_field_category')
             ->push($s->study_field_category)
@@ -93,37 +95,42 @@ class PreferenceMatchService
             ->all();
 
         if ($fields === []) {
-            return $this->item('field', __('Field of interest'), true, __('Open to all fields, including :field.', ['field' => __($wanted)]));
+            return $this->item('field', $label, true, __('Open to all fields, including :field.', ['field' => $this->labels($wanted)]));
         }
 
-        $fits = in_array(mb_strtolower($wanted), array_map('mb_strtolower', $fields), true);
+        $matching = array_values(array_filter($wanted, fn (string $w) => $this->inList($w, $fields)));
 
-        return $this->item('field', __('Field of interest'), $fits, $fits
-            ? __('Matches your interest in :field.', ['field' => __($wanted)])
-            : __('Focuses on :fields.', ['fields' => implode(', ', array_map(fn ($f) => __($f), $fields))]));
+        return $this->item('field', $label, $matching !== [], $matching !== []
+            ? __('Matches your interest in :field.', ['field' => $this->labels($matching)])
+            : __('Focuses on :fields.', ['fields' => $this->labels($fields)]));
     }
 
-    private function locationItem(?string $wanted, Scholarship $s): ?array
+    /** @param  list<string>  $wanted  any of these fits */
+    private function locationItem(array $wanted, Scholarship $s): ?array
     {
-        if ($this->blank($wanted)) {
+        if ($wanted === []) {
             return null;
         }
 
         $label = __('Study location');
 
-        if ($wanted === 'Open to anywhere') {
+        if (in_array('Open to anywhere', $wanted, true)) {
             return $this->item('location', $label, true, __('You are open to studying anywhere.'));
         }
 
+        $place = $this->labels($wanted);
+
         if (! $s->is_abroad) {
-            $fits = $wanted === 'Indonesia';
+            $fits = in_array('Indonesia', $wanted, true);
 
             return $this->item('location', $label, $fits, $fits
                 ? __('Study in Indonesia, as you prefer.')
-                : __('Study in Indonesia, you prefer :place.', ['place' => __($wanted)]));
+                : __('Study in Indonesia, you prefer :place.', ['place' => $place]));
         }
 
-        if ($wanted === 'Indonesia') {
+        $abroad = array_values(array_diff($wanted, ['Indonesia']));
+
+        if ($abroad === []) {
             return $this->item('location', $label, false, __('Study abroad, you prefer Indonesia.'));
         }
 
@@ -142,11 +149,11 @@ class PreferenceMatchService
         }
 
         $regions = array_map(fn (string $c) => $this->regionOf($c), $countries);
-        $fits = in_array($wanted, $regions, true);
+        $fits = array_intersect($abroad, $regions) !== [];
 
         return $this->item('location', $label, $fits, $fits
             ? __('Study in :countries, as you prefer.', ['countries' => implode(', ', $countries)])
-            : __('Study in :countries, you prefer :place.', ['countries' => implode(', ', $countries), 'place' => __($wanted)]));
+            : __('Study in :countries, you prefer :place.', ['countries' => implode(', ', $countries), 'place' => $place]));
     }
 
     private function fundingItem(?string $wanted, Scholarship $s): ?array
@@ -168,6 +175,27 @@ class PreferenceMatchService
         return $this->item('funding', $label, $fits, $fits
             ? __(':funding, as you prefer.', ['funding' => $text])
             : __(':funding, you prefer something else.', ['funding' => $text]));
+    }
+
+    /** @return list<string> the student's picks, blanks removed */
+    private function picks(mixed $value): array
+    {
+        return array_values(array_filter(
+            array_map(fn ($v) => trim((string) $v), is_array($value) ? $value : [$value]),
+            fn (string $v) => $v !== '',
+        ));
+    }
+
+    /** @param  list<string>  $values */
+    private function labels(array $values): string
+    {
+        return implode(', ', array_map(fn (string $v) => __($v), $values));
+    }
+
+    /** @param  list<string>  $list */
+    private function inList(string $value, array $list): bool
+    {
+        return in_array(mb_strtolower($value), array_map('mb_strtolower', $list), true);
     }
 
     private function regionOf(string $country): ?string
