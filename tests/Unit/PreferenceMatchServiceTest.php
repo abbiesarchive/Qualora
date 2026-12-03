@@ -99,11 +99,29 @@ class PreferenceMatchServiceTest extends TestCase
         $this->assertFalse($this->item($this->service->match($this->profile(['preferred_countries' => ['Europe']]), $s), 'location')['fits']);
     }
 
-    public function test_abroad_without_a_stated_country_fits_any_abroad_preference(): void
+    public function test_any_country_scholarship_fits_every_location_preference(): void
     {
-        $match = $this->service->match($this->profile(['preferred_countries' => ['Europe']]), $this->scholarship(['is_abroad' => true]));
+        foreach ([['Europe'], ['Indonesia'], ['Oceania', 'North America']] as $wanted) {
+            $match = $this->service->match($this->profile(['preferred_countries' => $wanted]), $this->scholarship());
+            $this->assertTrue($this->item($match, 'location')['fits'], implode(', ', $wanted));
+        }
+    }
 
-        $this->assertTrue($this->item($match, 'location')['fits']);
+    public function test_a_scholarship_for_several_countries_fits_if_any_is_in_a_preferred_region(): void
+    {
+        $s = $this->scholarship(['study_countries' => ['Germany', 'Australia']]);
+
+        $this->assertTrue($this->item($this->service->match($this->profile(['preferred_countries' => ['Oceania']]), $s), 'location')['fits']);
+        $this->assertFalse($this->item($this->service->match($this->profile(['preferred_countries' => ['North America']]), $s), 'location')['fits']);
+        $this->assertFalse($this->item($this->service->match($this->profile(['preferred_countries' => ['Indonesia']]), $s), 'location')['fits']);
+    }
+
+    public function test_a_scholarship_for_several_fields_fits_if_any_is_wanted(): void
+    {
+        $s = $this->scholarship(['study_field_categories' => ['Engineering', 'Education']]);
+
+        $this->assertTrue($this->item($this->service->match($this->profile(['study_field_categories' => ['Education']]), $s), 'field')['fits']);
+        $this->assertFalse($this->item($this->service->match($this->profile(['study_field_categories' => ['Health & Medicine']]), $s), 'field')['fits']);
     }
 
     public function test_open_to_anywhere_fits_every_location(): void
@@ -124,7 +142,7 @@ class PreferenceMatchServiceTest extends TestCase
     {
         $profile = $this->profile(['preferred_funding' => 'full', 'preferred_countries' => ['Indonesia']]);
 
-        $match = $this->service->match($profile, $this->scholarship(['is_abroad' => false]));
+        $match = $this->service->match($profile, $this->scholarship(['study_countries' => ['Indonesia']]));
 
         $this->assertNull($this->item($match, 'funding')['fits']);
         $this->assertSame(1, $match['total']);
@@ -146,7 +164,7 @@ class PreferenceMatchServiceTest extends TestCase
         $this->assertTrue($this->item($match, 'location')['fits']);
         $this->assertSame(100, $match['percent']);
 
-        $home = $this->scholarship(['is_abroad' => false]);
+        $home = $this->scholarship(['study_countries' => ['Indonesia']]);
         $this->assertTrue($this->item($this->service->match($this->profile(['preferred_countries' => ['Indonesia', 'Europe']]), $home), 'location')['fits']);
         $this->assertFalse($this->item($this->service->match($this->profile(['preferred_countries' => ['Europe', 'Oceania']]), $home), 'location')['fits']);
     }

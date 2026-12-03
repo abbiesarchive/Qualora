@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Exceptions\GeminiException;
 use App\Exceptions\NoScholarshipFoundException;
 use App\Models\UserStudyPlan;
+use App\Support\LanguageTests;
+use App\Support\ScholarshipRules;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -36,10 +38,11 @@ Return only JSON matching the schema. If a value is not stated, use null (or an 
 - min_age / max_age: whole years, only if an age limit is stated.
 - requires_financial_need: true only if financial need is explicitly required, otherwise null.
 - majors / allowed_nationalities: only if restricted; use an empty list when open to any.
-- english_test_type: the test name as written (e.g. "IELTS", "TOEFL iBT"). min_english_score: its number only.
+- language_tests: every language test the scholarship accepts, each with its minimum overall score as a number (e.g. IELTS 6.5 and TOEFL iBT 80 are two entries). For JLPT use the level number (N2 = 2). Use an empty list if no test is required.
 - scholarship_type: "full" only if the text says it covers tuition and living or is fully funded; "partial" if it says partial; otherwise null.
-- study_field_category: only if the scholarship is limited to one broad field; choose from the allowed values. If open to all fields or unclear, null.
-- study_country: the country where the study takes place, only if stated. Use the exact country name from the admin country list.
+- study_field_categories: the broad fields the scholarship is limited to, from the allowed values. Empty list if open to all fields or unclear.
+- study_countries: every country where the scholarship can be used, only if stated. Use exact country names from the admin country list.
+- any_country: true only if the text says the student may study in any country or at any university that admits them (e.g. "universitas tujuan bebas", "any accredited university abroad"). Then study_countries is an empty list. Otherwise false.
 - other_requirements: any rule that fits no other field, quoted or closely paraphrased. Never add rules not in the text.
 - required_documents: the documents applicants must submit, as short names.
 - benefits: what the scholarship gives, as written.
@@ -87,11 +90,18 @@ TXT;
             'requires_financial_need' => $nullable('boolean'),
             'majors' => $strings,
             'allowed_nationalities' => $strings,
-            'english_test_type' => $nullable('string'),
-            'min_english_score' => $nullable('number'),
+            'language_tests' => [
+                'type' => 'array',
+                'items' => [
+                    'type' => 'object',
+                    'properties' => ['test' => ['type' => 'string', 'enum' => LanguageTests::names()], 'min_score' => ['type' => 'number']],
+                    'required' => ['test', 'min_score'],
+                ],
+            ],
             'scholarship_type' => ['type' => ['string', 'null'], 'enum' => ['full', 'partial', null]],
-            'study_field_category' => ['type' => ['string', 'null'], 'enum' => [...UserStudyPlan::FIELDS, null]],
-            'study_country' => $nullable('string'),
+            'study_field_categories' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => UserStudyPlan::FIELDS]],
+            'study_countries' => $strings,
+            'any_country' => ['type' => 'boolean'],
             'other_requirements' => $nullable('string'),
             'required_documents' => $strings,
             'benefits' => $nullable('string'),
@@ -164,6 +174,20 @@ TXT;
             $item['official_url'] = 'https://'.ltrim($item['official_url'], '/');
         }
 
+        // Known tests only ("IELTS Academic" -> IELTS); a test we do not know is dropped, not the whole list.
+        if (array_key_exists('language_tests', $item)) {
+            $item['language_tests'] = LanguageTests::clean($item['language_tests']);
+        }
+
+        // Keep the countries we know (matched without case), drop only unknown names.
+        if (isset($item['study_countries']) && is_array($item['study_countries'])) {
+            $known = collect(config('countries'))->keyBy(fn (string $c) => mb_strtolower($c));
+            $item['study_countries'] = array_values(array_unique(array_filter(array_map(
+                fn ($c) => is_string($c) ? $known->get(mb_strtolower(trim($c))) : null,
+                $item['study_countries'],
+            ))));
+        }
+
         $validator = Validator::make($item, [
             'name' => ['required', 'string', 'max:255'],
             'provider' => ['nullable', 'string', 'max:255'],
@@ -180,11 +204,15 @@ TXT;
             'majors.*' => ['string', 'max:255'],
             'allowed_nationalities' => ['array', 'max:50'],
             'allowed_nationalities.*' => ['string', 'max:255'],
-            'english_test_type' => ['nullable', 'string', 'max:255'],
-            'min_english_score' => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'language_tests' => ['array', 'max:'.ScholarshipRules::MAX_LANGUAGE_TESTS],
+            'language_tests.*.test' => ['required', 'string', Rule::in(LanguageTests::names())],
+            'language_tests.*.min_score' => ['required', 'numeric', 'min:0', 'max:9999'],
             'scholarship_type' => ['nullable', Rule::in(['full', 'partial'])],
-            'study_field_category' => ['nullable', Rule::in(UserStudyPlan::FIELDS)],
-            'study_country' => ['nullable', 'string', Rule::in(config('countries'))],
+            'study_field_categories' => ['array', 'max:'.count(UserStudyPlan::FIELDS)],
+            'study_field_categories.*' => ['string', Rule::in(UserStudyPlan::FIELDS)],
+            'study_countries' => ['array', 'max:100'],
+            'study_countries.*' => ['string', Rule::in(config('countries'))],
+            'any_country' => ['nullable', 'boolean'],
             'other_requirements' => ['nullable', 'string', 'max:5000'],
             'required_documents' => ['array', 'max:50'],
             'required_documents.*' => ['string', 'max:255'],
@@ -208,7 +236,7 @@ TXT;
             // Otherwise blank only the bad fields. The admin reviews every draft and
             // fills them in (e.g. a malformed URL); a bad value is never kept.
             foreach (array_unique(array_map(fn ($key) => explode('.', $key)[0], $validator->errors()->keys())) as $field) {
-                $item[$field] = in_array($field, ['majors', 'allowed_nationalities', 'required_documents'], true) ? [] : null;
+                $item[$field] = in_array($field, ['majors', 'allowed_nationalities', 'required_documents', 'study_countries', 'study_field_categories', 'language_tests'], true) ? [] : null;
             }
 
             $validator = Validator::make($item, $validator->getRules());
@@ -226,6 +254,10 @@ TXT;
             'majors' => $data['majors'] ?? [],
             'allowed_nationalities' => $data['allowed_nationalities'] ?? [],
             'required_documents' => $data['required_documents'] ?? [],
+            'study_countries' => $data['study_countries'] ?? [],
+            'study_field_categories' => $data['study_field_categories'] ?? [],
+            'any_country' => (bool) ($data['any_country'] ?? false),
+            'language_tests' => $data['language_tests'] ?? [],
         ];
     }
 }

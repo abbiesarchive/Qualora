@@ -35,9 +35,9 @@
                     'Civil servants (ASN) only' => $scholarship->requires_civil_servant === null ? null : ($scholarship->requires_civil_servant ? 'Yes' : 'No'),
                     'Maximum age' => $scholarship->max_age,
                     'Financial need required' => $scholarship->requires_financial_need === null ? null : ($scholarship->requires_financial_need ? 'Yes' : 'No'),
-                    'Scholarship location' => $scholarship->study_country,
-                    'English test' => $scholarship->english_test_type,
-                    'Minimum English score' => $scholarship->min_english_score,
+                    'Where it can be used' => $scholarship->anyCountry() ? 'Any country (student chooses)' : implode(', ', $scholarship->countries()),
+                    'Fields of study' => $scholarship->fields() === [] ? 'Open to all fields' : implode(', ', $scholarship->fields()),
+                    'Language tests (any one)' => implode(', ', array_map(fn ($t) => \App\Support\LanguageTests::label($t['test'], $t['min_score']), $scholarship->languageTests())),
                     'Allowed nationalities' => $scholarship->allowed_nationalities ? implode(', ', $scholarship->allowed_nationalities) : null,
                     'Last verified' => $scholarship->last_verified?->format('j M Y'),
                 ] as $label => $value)

@@ -54,7 +54,7 @@
                                 <tr class="align-top">
                                     <th scope="row" class="px-5 py-4 font-semibold text-ink">{{ $scholarship->name }}</th>
                                     <td class="px-5 py-4 text-ink-soft">{{ $scholarship->provider }}</td>
-                                    <td class="px-5 py-4 text-ink-soft">{{ $scholarship->study_country ?? '—' }}</td>
+                                    <td class="px-5 py-4 text-ink-soft">{{ $scholarship->countryLabel() }}</td>
                                     <td class="px-5 py-4 text-ink-soft">{{ $scholarship->min_gpa ?? '—' }}</td>
                                     <td class="whitespace-nowrap px-5 py-4 text-ink-soft">{{ $scholarship->open_date?->format('j M Y') ?? '—' }}</td>
                                     <td class="px-5 py-4 text-ink-soft">{{ $scholarship->scholarship_type ? ucfirst($scholarship->scholarship_type) : '—' }}</td>

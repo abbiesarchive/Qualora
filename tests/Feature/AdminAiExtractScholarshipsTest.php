@@ -40,7 +40,7 @@ class AdminAiExtractScholarshipsTest extends TestCase
             'min_gpa' => 3.25, 'min_semester' => null, 'max_semester' => null, 'max_age' => null,
             'requires_financial_need' => null, 'majors' => [], 'allowed_nationalities' => [],
             'english_test_type' => null, 'min_english_score' => null, 'scholarship_type' => null,
-            'study_country' => null, 'other_requirements' => null, 'required_documents' => ['KTP'],
+            'study_countries' => [], 'other_requirements' => null, 'required_documents' => ['KTP'],
             'contact_info' => null,
             'benefits' => null, 'open_date' => null, 'deadline' => '2026-12-31', 'official_url' => null, 'year' => 2026,
         ];
@@ -50,7 +50,7 @@ class AdminAiExtractScholarshipsTest extends TestCase
     {
         return $overrides + [
             'include' => '1', 'name' => 'Beasiswa Unggulan', 'provider' => 'Example Foundation', 'year' => 2026,
-            'study_country' => 'Indonesia', 'is_active' => '1', 'min_gpa' => '3.25', 'required_documents' => 'KTP, CV',
+            'study_countries' => ['Indonesia'], 'is_active' => '1', 'min_gpa' => '3.25', 'required_documents' => 'KTP, CV',
             'official_url' => 'https://example.org/beasiswa', 'last_verified' => '2026-11-20',
         ];
     }
@@ -78,6 +78,23 @@ class AdminAiExtractScholarshipsTest extends TestCase
         $this->assertSame(0, Scholarship::count(), 'AI output must never be saved without review');
     }
 
+    public function test_ai_language_tests_are_cleaned_and_shown_for_review(): void
+    {
+        Http::fake(['*' => Http::response($this->reply([$this->item(['language_tests' => [
+            ['test' => 'IELTS Academic', 'min_score' => 6.5],
+            ['test' => 'Cambridge Advanced', 'min_score' => 180],
+            ['test' => 'TOEFL IBT', 'min_score' => 80],
+        ]])]))]);
+
+        $this->actingAs($this->admin())->post(route('admin.ai.extract-scholarships'), ['text' => self::TEXT]);
+
+        $this->assertSame(
+            [['test' => 'IELTS', 'min_score' => 6.5], ['test' => 'TOEFL iBT', 'min_score' => 80.0]],
+            session('admin_import.items.0.language_tests'),
+        );
+        $this->get(route('admin.scholarships.import'))->assertSee('Language tests accepted');
+    }
+
     public function test_review_page_shows_source_text_and_drafts(): void
     {
         Http::fake(['*' => Http::response($this->reply([$this->item()]))]);
@@ -87,7 +104,8 @@ class AdminAiExtractScholarshipsTest extends TestCase
         $this->get(route('admin.scholarships.import'))
             ->assertOk()
             ->assertSee('Example Foundation')
-            ->assertSee('Scholarship location')
+            ->assertSee('Where can the scholarship be used?')
+            ->assertSee('Any country: the student chooses')
             ->assertSee('Japan')
             ->assertSee('Source text')
             ->assertSee('Beasiswa Unggulan 2026 offered by');

@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Models\Profile;
 use App\Models\Scholarship;
 use App\Models\ScholarshipEligibility;
+use App\Models\ScholarshipLanguageRequirement;
 use App\Models\UserLanguage;
 use App\Models\UserStudyPlan;
 use App\Services\EligibilityService;
@@ -69,7 +70,7 @@ class EligibilityServiceTest extends TestCase
             'requires_civil_servant' => true,
             'requires_financial_need' => true, 'majors' => ['Computer Science'],
             'allowed_nationalities' => ['Indonesian'], 'campus' => 'UI',
-            'english_test_type' => 'IELTS', 'min_english_score' => 6.5,
+            'language_tests' => [['test' => 'IELTS', 'min_score' => 6.5]],
             'deadline' => '2026-12-01',
         ]);
         $p = $this->profile([
@@ -240,7 +241,7 @@ class EligibilityServiceTest extends TestCase
             'requires_civil_servant' => true,
             'min_gpa' => 3.25, 'max_age' => 23, 'requires_financial_need' => true,
             'majors' => ['Law'], 'allowed_nationalities' => ['Indonesian'], 'campus' => 'UI',
-            'english_test_type' => 'IELTS', 'min_english_score' => 6.5,
+            'language_tests' => [['test' => 'IELTS', 'min_score' => 6.5]],
         ]);
         $result = $this->service->check($this->profile(), $s);
 
@@ -261,7 +262,7 @@ class EligibilityServiceTest extends TestCase
 
     public function test_english_score_is_compared_only_for_the_same_test(): void
     {
-        $s = $this->scholarship(['english_test_type' => 'IELTS', 'min_english_score' => 6.5]);
+        $s = $this->scholarship(['language_tests' => [['test' => 'IELTS', 'min_score' => 6.5]]]);
 
         $same = $this->service->check($this->profile([], [['language_name' => 'English', 'certificate_type' => 'IELTS', 'certificate_score' => '6.0']]), $s);
         $other = $this->service->check($this->profile([], [['language_name' => 'English', 'certificate_type' => 'TOEFL iBT', 'certificate_score' => '50']]), $s);
@@ -274,8 +275,58 @@ class EligibilityServiceTest extends TestCase
 
     public function test_english_score_equal_to_minimum_passes(): void
     {
-        $s = $this->scholarship(['english_test_type' => 'IELTS', 'min_english_score' => 6.5]);
+        $s = $this->scholarship(['language_tests' => [['test' => 'IELTS', 'min_score' => 6.5]]]);
         $result = $this->service->check($this->profile([], [['language_name' => 'English', 'certificate_type' => 'ielts', 'certificate_score' => '6.5']]), $s);
+
+        $this->assertTrue($this->rule($result, 'english')['passed']);
+    }
+
+    public function test_meeting_any_one_accepted_test_passes(): void
+    {
+        $s = $this->scholarship(['language_tests' => [['test' => 'IELTS', 'min_score' => 6.5], ['test' => 'TOEFL iBT', 'min_score' => 80]]]);
+
+        // Only the TOEFL meets it; the low IELTS does not matter.
+        $result = $this->service->check($this->profile([], [
+            ['language_name' => 'English', 'certificate_type' => 'IELTS', 'certificate_score' => '6.0'],
+            ['language_name' => 'English', 'certificate_type' => 'TOEFL iBT', 'certificate_score' => '85'],
+        ]), $s);
+        $check = $this->rule($result, 'english');
+
+        $this->assertTrue($check['passed']);
+        $this->assertSame('Any one of: IELTS 6.5, TOEFL iBT 80', $check['requirement']);
+        $this->assertSame('TOEFL iBT 85', $check['profile_value']);
+    }
+
+    public function test_failing_every_accepted_test_you_took_fails_and_untaken_tests_stay_unknown(): void
+    {
+        $s = $this->scholarship(['language_tests' => [['test' => 'IELTS', 'min_score' => 6.5], ['test' => 'TOEFL iBT', 'min_score' => 80]]]);
+
+        $low = $this->service->check($this->profile([], [['language_name' => 'English', 'certificate_type' => 'IELTS', 'certificate_score' => '6.0']]), $s);
+        $this->assertFalse($this->rule($low, 'english')['passed']);
+        $this->assertStringContainsString('IELTS 6, required IELTS 6.5.', $this->rule($low, 'english')['detail']);
+
+        $none = $this->service->check($this->profile([], [['language_name' => 'English', 'certificate_type' => 'TOEIC', 'certificate_score' => '900']]), $s);
+        $this->assertNull($this->rule($none, 'english')['passed']);
+        $this->assertStringContainsString('IELTS / TOEFL iBT', $this->rule($none, 'english')['detail']);
+    }
+
+    public function test_jlpt_n1_beats_the_required_n2_and_n3_does_not(): void
+    {
+        $s = $this->scholarship(['language_tests' => [['test' => 'JLPT', 'min_score' => 2]]]);
+        $jlpt = fn (string $level) => $this->service->check($this->profile([], [['language_name' => 'Japanese', 'certificate_type' => 'JLPT', 'certificate_score' => $level]]), $s);
+
+        $this->assertSame('JLPT N2 or higher', $this->rule($jlpt('N1'), 'english')['requirement']);
+        $this->assertTrue($this->rule($jlpt('N1'), 'english')['passed']);
+        $this->assertTrue($this->rule($jlpt('N2'), 'english')['passed']);
+        $this->assertFalse($this->rule($jlpt('N3'), 'english')['passed']);
+    }
+
+    public function test_language_tests_fall_back_to_the_detailed_language_requirements(): void
+    {
+        $s = $this->scholarship();
+        $s->setRelation('languageRequirements', collect([new ScholarshipLanguageRequirement(['language_name' => 'Korean', 'certificate_type' => 'TOPIK', 'minimum_score' => 3])]));
+
+        $result = $this->service->check($this->profile([], [['language_name' => 'Korean', 'certificate_type' => 'TOPIK', 'certificate_score' => 'Level 4']]), $s);
 
         $this->assertTrue($this->rule($result, 'english')['passed']);
     }
@@ -447,8 +498,8 @@ class EligibilityServiceTest extends TestCase
         $profile->setRelation('studyPlan', $plan);
 
         $notEligible = $this->scholarship(['name' => 'C', 'min_gpa' => 3.9, 'deadline' => '2026-11-20']);
-        $laterHome = $this->scholarship(['name' => 'B-home', 'min_gpa' => 3.0, 'is_abroad' => false, 'deadline' => '2026-11-25']);
-        $abroad = $this->scholarship(['name' => 'A-abroad', 'min_gpa' => 3.0, 'is_abroad' => true, 'deadline' => '2026-12-30']);
+        $laterHome = $this->scholarship(['name' => 'B-home', 'min_gpa' => 3.0, 'study_countries' => ['Indonesia'], 'deadline' => '2026-11-25']);
+        $abroad = $this->scholarship(['name' => 'A-abroad', 'min_gpa' => 3.0, 'study_countries' => ['Germany'], 'deadline' => '2026-12-30']);
 
         $ranked = $this->service->rank($profile, [$notEligible, $laterHome, $abroad]);
 

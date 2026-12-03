@@ -46,7 +46,7 @@ class ScholarshipImportController extends Controller
         $seen = [];
 
         foreach ($rows as $i => $row) {
-            $validator = Validator::make($row, ScholarshipRules::rules($row['year'] ?? null));
+            $validator = Validator::make($row, ScholarshipRules::rules($row['year'] ?? null), ScholarshipRules::messages());
 
             if ($validator->fails()) {
                 foreach ($validator->errors()->messages() as $field => $messages) {

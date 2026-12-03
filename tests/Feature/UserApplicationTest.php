@@ -37,7 +37,7 @@ class UserApplicationTest extends TestCase
                 'provider' => 'Test Provider',
                 'level' => 'S2',
                 'official_url' => 'https://example.org',
-                'study_country' => $i === 1 ? 'Japan' : null,
+                'study_countries' => $i === 1 ? ['Japan'] : null,
                 'year' => 2026,
                 'is_active' => true,
                 'last_verified' => today(),

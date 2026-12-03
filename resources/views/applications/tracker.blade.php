@@ -38,8 +38,8 @@
                             <h3 class="font-display font-bold text-base text-ink mt-0.5 truncate">
                                 {{ $s->name }}
                             </h3>
-                            @if ($s->study_country)
-                                <p class="mt-1 text-xs text-ink-soft">{{ __('Country') }}: {{ $s->study_country }}</p>
+                            @if ($s->countryLabel() !== '')
+                                <p class="mt-1 text-xs text-ink-soft">{{ __('Country') }}: {{ $s->countryLabel() }}</p>
                             @endif
                             <div class="mt-4 flex items-baseline justify-between">
                                 <div>
@@ -95,10 +95,10 @@
                                 </h3>
 
                                 <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-soft">
-                                    @if ($scholarship->study_country)
+                                    @if ($scholarship->countryLabel() !== '')
                                         <div>
                                             <span>{{ __('Country') }}:</span>
-                                            <span class="font-semibold text-ink">{{ $scholarship->study_country }}</span>
+                                            <span class="font-semibold text-ink">{{ $scholarship->countryLabel() }}</span>
                                         </div>
                                     @endif
                                     <div>

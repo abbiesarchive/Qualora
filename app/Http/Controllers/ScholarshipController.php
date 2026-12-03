@@ -38,10 +38,10 @@ class ScholarshipController extends Controller
         $countries = array_values(array_unique(array_merge(
             config('countries', []),
             Scholarship::query()
-                ->whereNotNull('study_country')
-                ->where('study_country', '!=', '')
-                ->distinct()
-                ->pluck('study_country')
+                ->whereNotNull('study_countries')
+                ->pluck('study_countries')
+                ->flatten()
+                ->filter()
                 ->all(),
             ScholarshipStudyRequirement::query()
                 ->whereNotNull('study_country')
@@ -85,20 +85,22 @@ class ScholarshipController extends Controller
             ->when($filters['category'] ?? null, function ($query, string $category) {
                 $query->where('scholarship_category', $category);
             })
-            ->when($selectedCountries !== [], function ($query) use ($selectedCountries) {
-                $query->where(function ($query) use ($selectedCountries) {
-                    $query->whereIn('study_country', $selectedCountries)
-                        ->orWhereHas('studyRequirements', fn ($query) => $query->whereIn('study_country', $selectedCountries));
-                });
-            })
-            ->when($filters['location'] ?? null, function ($query, string $location) {
-                $query->where('is_abroad', $location === 'abroad');
-            })
             ->withExists([
                 'savedBy as is_saved' => fn ($query) => $query->where('user_id', $request->user()->getKey()),
                 'applications as is_applied' => fn ($query) => $query->where('user_id', $request->user()->getKey()),
             ])
-            ->get();
+            ->get()
+            // Countries are a JSON list (empty = any country), so these two filters
+            // run in PHP. "Any country" scholarships match every country and both locations.
+            ->when($selectedCountries !== [], fn ($list) => $list->filter(
+                fn (Scholarship $s) => collect($selectedCountries)->contains(fn (string $c) => $s->offersCountry($c)),
+            ))
+            ->when($filters['location'] ?? null, fn ($list, string $location) => $list->filter(
+                fn (Scholarship $s) => $location === 'abroad'
+                    ? $s->anyCountry() || array_diff($s->countries(), ['Indonesia']) !== []
+                    : $s->offersCountry('Indonesia'),
+            ))
+            ->values();
 
         // Ranking needs every result's eligibility and preference fit, so it runs
         // in PHP on the filtered list and the page is cut afterwards.

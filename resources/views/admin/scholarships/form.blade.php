@@ -59,26 +59,11 @@
                     <option value="0" @selected($active === '0')>Inactive</option>
                 </select>
             </label>
-            <label>
-                <span class="mb-1 block text-sm font-medium">Scholarship location *</span>
-                @php($country = old('study_country', $scholarship->study_country))
-                <select name="study_country" required class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
-                    <option value="">Select a country</option>
-                    @foreach ($countries as $option)
-                        <option value="{{ $option }}" @selected($country === $option)>{{ $option }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label>
-                <span class="mb-1 block text-sm font-medium">Field of study</span>
-                @php($field = old('study_field_category', $scholarship->study_field_category))
-                <select name="study_field_category" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
-                    <option value="">Open to all fields / not stated</option>
-                    @foreach (\App\Models\UserStudyPlan::FIELDS as $option)
-                        <option value="{{ $option }}" @selected($field === $option)>{{ $option }}</option>
-                    @endforeach
-                </select>
-            </label>
+            <x-admin.location-and-fields
+                :countries="$countries"
+                :picked-countries="old('study_countries', $scholarship->study_countries ?? [])"
+                :any-country="(bool) old('any_country', $scholarship->exists && empty($scholarship->study_countries))"
+                :picked-fields="old('study_field_categories', $scholarship->study_field_categories ?? [])" />
         </div>
     </section>
 
@@ -136,14 +121,7 @@
                 <span class="mb-1 block text-sm font-medium">Allowed nationalities</span>
                 <textarea name="allowed_nationalities" rows="3" placeholder="One nationality per line (leave empty for any)" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">{{ old('allowed_nationalities', implode("\n", $scholarship->allowed_nationalities ?? [])) }}</textarea>
             </label>
-            <label>
-                <span class="mb-1 block text-sm font-medium">English test type</span>
-                <input name="english_test_type" maxlength="255" value="{{ old('english_test_type', $scholarship->english_test_type) }}" placeholder="e.g. IELTS or TOEFL" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
-            </label>
-            <label>
-                <span class="mb-1 block text-sm font-medium">Minimum English test score</span>
-                <input type="number" name="min_english_score" min="0" max="9999.9" step="0.1" value="{{ old('min_english_score', $scholarship->min_english_score) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
-            </label>
+            <x-admin.language-tests :tests="old('language_tests', $scholarship->language_tests ?? [])" />
         </div>
     </section>
 

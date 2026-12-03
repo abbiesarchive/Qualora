@@ -32,7 +32,7 @@ class ScholarshipController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate(ScholarshipRules::rules($request->input('year')));
+        $validated = $request->validate(ScholarshipRules::rules($request->input('year')), ScholarshipRules::messages());
         $validated = ScholarshipRules::normalizeForStorage($validated);
 
         $scholarship = Scholarship::create($validated);
@@ -57,7 +57,7 @@ class ScholarshipController extends Controller
 
     public function update(Request $request, Scholarship $scholarship): RedirectResponse
     {
-        $validated = $request->validate(ScholarshipRules::rules($request->input('year'), $scholarship->id));
+        $validated = $request->validate(ScholarshipRules::rules($request->input('year'), $scholarship->id), ScholarshipRules::messages());
         $validated = ScholarshipRules::normalizeForStorage($validated);
 
         $scholarship->update($validated);

@@ -46,9 +46,9 @@
                             {{ __(ucfirst($scholarship->scholarship_type)) }}
                         </span>
                     @endif
-                    @if ($scholarship->study_country)
+                    @if ($scholarship->countryLabel() !== '')
                         <span class="rounded-full bg-sage-100 px-3.5 py-1 text-xs font-semibold text-sage-800">
-                            {{ __('Country') }}: {{ $scholarship->study_country }}
+                            {{ __('Country') }}: {{ $scholarship->countryLabel() }}
                         </span>
                     @endif
                     <span @class([

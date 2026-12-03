@@ -14,6 +14,8 @@ class ScholarshipRules
 {
     public const LIST_FIELDS = ['majors', 'allowed_nationalities', 'required_documents'];
 
+    public const MAX_LANGUAGE_TESTS = 6;
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -42,11 +44,17 @@ class ScholarshipRules
             'requires_civil_servant' => ['nullable', 'boolean'],
             'majors' => ['nullable', 'string'],
             'allowed_nationalities' => ['nullable', 'string'],
-            'english_test_type' => ['nullable', 'string', 'max:255'],
-            'min_english_score' => ['nullable', 'numeric', 'min:0', 'max:9999.9'],
+            // Any one of these tests is enough. A row with a test needs a minimum.
+            'language_tests' => ['nullable', 'array', 'max:'.self::MAX_LANGUAGE_TESTS],
+            'language_tests.*.test' => ['nullable', 'string', Rule::in(LanguageTests::names())],
+            'language_tests.*.min_score' => ['nullable', 'numeric', 'min:0', 'max:9999', 'required_with:language_tests.*.test'],
             'scholarship_type' => ['nullable', Rule::in(['full', 'partial'])],
-            'study_field_category' => ['nullable', Rule::in(UserStudyPlan::FIELDS)],
-            'study_country' => ['required', 'string', Rule::in(config('countries'))],
+            'study_field_categories' => ['nullable', 'array'],
+            'study_field_categories.*' => ['string', Rule::in(UserStudyPlan::FIELDS)],
+            // Pick at least one country, or tick "any country" (the student chooses).
+            'any_country' => ['nullable', 'boolean'],
+            'study_countries' => ['nullable', 'array', 'required_unless:any_country,1,true'],
+            'study_countries.*' => ['string', Rule::in(config('countries'))],
             'other_requirements' => ['nullable', 'string'],
             'required_documents' => ['nullable', 'string'],
             'benefits' => ['nullable', 'string'],
@@ -58,6 +66,15 @@ class ScholarshipRules
             'last_verified' => ['required', 'date'],
             'year' => ['required', 'integer', 'min:2000', 'max:65535'],
             'is_active' => ['required', 'boolean'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function messages(): array
+    {
+        return [
+            'study_countries.required_unless' => 'Pick at least one country, or tick "Any country".',
+            'language_tests.*.min_score.required_with' => 'Add the minimum score for this test.',
         ];
     }
 
@@ -79,7 +96,19 @@ class ScholarshipRules
             $validated[$field] = array_values(array_unique(array_filter(array_map('trim', $items))));
         }
 
-        $validated['is_abroad'] = $validated['study_country'] !== 'Indonesia';
+        foreach (['study_countries', 'study_field_categories'] as $field) {
+            $items = array_values(array_unique(array_filter((array) ($validated[$field] ?? []), fn ($v) => is_string($v) && trim($v) !== '')));
+            $validated[$field] = $items === [] ? null : $items;
+        }
+
+        $tests = LanguageTests::clean($validated['language_tests'] ?? []);
+        $validated['language_tests'] = $tests === [] ? null : $tests;
+
+        // "Any country" wins over a half-filled list; it is not a column itself.
+        if (! empty($validated['any_country'])) {
+            $validated['study_countries'] = null;
+        }
+        unset($validated['any_country']);
 
         return $validated;
     }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\GeminiException;
 use App\Models\Scholarship;
+use App\Support\LanguageTests;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -82,7 +83,8 @@ TXT;
             'provider' => $s->provider,
             'description' => $s->description,
             'type' => $s->scholarship_type,
-            'abroad' => $s->is_abroad === null ? null : ($s->is_abroad ? 'yes' : 'no'),
+            'study_countries' => $s->anyCountry() ? 'any country (the student chooses)' : implode(', ', $s->countries()),
+            'fields_of_study' => $s->fields() === [] ? 'open to all fields' : implode(', ', $s->fields()),
             'campus' => $s->campus ?: 'any campus (national)',
             'min_gpa' => $s->min_gpa ?? $e?->min_gpa,
             'level' => $s->level,
@@ -94,7 +96,7 @@ TXT;
                 ? null : (($s->requires_financial_need ?? $e?->requires_financial_need) ? 'yes' : 'no'),
             'majors' => $s->majors ?: $s->studyRequirements->pluck('eligible_major')->filter()->all(),
             'allowed_nationalities' => $s->allowed_nationalities ?: ($e?->allowed_nationalities ?: []),
-            'english_test' => $s->english_test_type ? trim($s->english_test_type.' '.$s->min_english_score) : null,
+            'language_tests_any_one_of' => array_map(fn (array $t) => LanguageTests::label($t['test'], $t['min_score']), $s->languageTests()),
             'other_requirements' => $s->other_requirements,
             'benefits' => array_values(array_filter($benefits)),
             'required_documents' => array_values(array_filter($documents)),
