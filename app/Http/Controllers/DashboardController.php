@@ -10,12 +10,15 @@ class DashboardController extends Controller
 {
     /** Eligibility fields that count toward profile completeness (label => column). */
     public const PROFILE_FIELDS = [
+        'Academic status' => 'academic_status',
+        'Target degree' => 'target_degree',
         'GPA' => 'gpa',
-        'Semester' => 'semester',
         'Major' => 'major',
         'Age' => 'age',
         'Campus' => 'campus',
         'Nationality' => 'nationality',
+        'Work experience' => 'work_experience_years',
+        'Civil servant (ASN)' => 'is_civil_servant',
         'Financial need' => 'has_financial_need',
     ];
 

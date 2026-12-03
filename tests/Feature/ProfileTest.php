@@ -95,7 +95,10 @@ class ProfileTest extends TestCase
         $profileData = [
             'campus' => 'University of Indonesia',
             'major' => 'Computer Science',
-            'semester' => 5,
+            'academic_status' => 's1_student',
+            'target_degree' => 'S2',
+            'work_experience_years' => 1.5,
+            'is_civil_servant' => '0',
             'gpa' => 3.75,
             'age' => 20,
             'nationality' => 'Indonesian',
@@ -114,7 +117,10 @@ class ProfileTest extends TestCase
             'user_id' => $user->id,
             'campus' => 'University of Indonesia',
             'major' => 'Computer Science',
-            'semester' => 5,
+            'academic_status' => 's1_student',
+            'target_degree' => 'S2',
+            'work_experience_years' => '1.5',
+            'is_civil_servant' => 0,
             'gpa' => '3.75',
             'age' => 20,
             'nationality' => 'Indonesian',
@@ -231,9 +237,11 @@ class ProfileTest extends TestCase
                 'name' => $user->name,
                 'email' => $user->email,
                 'gpa' => 4.1,
-                'semester' => 0,
+                'target_degree' => 'S1',
+                'academic_status' => 'astronaut',
+                'work_experience_years' => -1,
             ])
-            ->assertSessionHasErrors(['gpa', 'semester'])
+            ->assertSessionHasErrors(['gpa', 'target_degree', 'academic_status', 'work_experience_years'])
             ->assertRedirect('/profile');
 
         $this->assertDatabaseCount('profiles', 0);
@@ -300,14 +308,28 @@ class ProfileTest extends TestCase
         $this->actingAs($user)->patch(route('profile.update'), [
             'name' => $user->name,
             'major' => 'Informatics',
-            'study_field_category' => 'Technology & Computing',
-            'preferred_country' => 'Europe',
+            // The form always sends a blank first item so clearing every chip still counts.
+            'study_field_categories' => ['', 'Technology & Computing', 'Engineering'],
+            'preferred_countries' => ['', 'Europe', 'Oceania'],
         ])->assertRedirect(route('profile.edit'));
 
         $profile = $user->fresh()->profile;
         $this->assertSame('Informatics', $profile->major);
-        $this->assertSame('Technology & Computing', $profile->studyPlan->study_field_category);
-        $this->assertSame('Europe', $profile->studyPlan->preferred_country);
+        $this->assertSame(['Technology & Computing', 'Engineering'], $profile->studyPlan->study_field_categories);
+        $this->assertSame(['Europe', 'Oceania'], $profile->studyPlan->preferred_countries);
+    }
+
+    public function test_unticking_every_preference_clears_it(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create([])->studyPlan()->create(['preferred_countries' => ['Europe']]);
+
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'preferred_countries' => [''],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNull($user->fresh()->profile->studyPlan->preferred_countries);
     }
 
     public function test_saving_with_empty_preferences_does_not_create_an_empty_study_plan(): void
@@ -317,8 +339,8 @@ class ProfileTest extends TestCase
         $this->actingAs($user)->patch(route('profile.update'), [
             'name' => $user->name,
             'major' => 'Informatics',
-            'study_field_category' => '',
-            'preferred_country' => '',
+            'study_field_categories' => [''],
+            'preferred_countries' => [''],
         ]);
 
         $this->assertNull($user->fresh()->profile->studyPlan);
@@ -330,8 +352,8 @@ class ProfileTest extends TestCase
 
         $this->actingAs($user)->patch(route('profile.update'), [
             'name' => $user->name,
-            'preferred_country' => 'Atlantis',
-        ])->assertSessionHasErrors('preferred_country');
+            'preferred_countries' => ['', 'Atlantis'],
+        ])->assertSessionHasErrors('preferred_countries.0');
     }
 
     public function test_profile_page_has_one_floating_save_button_disabled_until_changes(): void
@@ -347,7 +369,7 @@ class ProfileTest extends TestCase
     public function test_page_starts_unsaved_after_the_ai_prefills_the_form(): void
     {
         $this->actingAs(User::factory()->create())
-            ->withSession(['ai_prefill' => ['major' => 'Law', 'semester' => 3]])
+            ->withSession(['ai_prefill' => ['major' => 'Law', 'target_degree' => 'S2']])
             ->get(route('profile.edit'))
             ->assertSee('forced: true', false);
     }

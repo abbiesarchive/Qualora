@@ -37,7 +37,7 @@ class ExtractProfileController extends Controller
 
         if ($result['fields'] === [] && $suggestions['languages'] === [] && $suggestions['experiences'] === []) {
             return redirect()->route('profile.edit')
-                ->with('ai_error', __('We could not find any profile details in that text. Try adding things like your major, semester and GPA, or fill in the form by hand.'));
+                ->with('ai_error', __('We could not find any profile details in that text. Try adding things like your major, GPA and the degree you want, or fill in the form by hand.'));
         }
 
         $request->session()->forget(self::SESSION_KEY);

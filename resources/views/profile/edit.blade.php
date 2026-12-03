@@ -27,7 +27,7 @@
         // The form starts "unsaved" when the AI pre-filled it or validation sent it back,
         // because those values are not in the database yet.
         $pendingPrefill = count(session('ai_prefill', []));
-        $startUnsaved = $pendingPrefill > 0 || $errors->hasAny(['name', 'email', 'campus', 'major', 'semester', 'gpa', 'age', 'nationality', 'has_financial_need', 'study_field_category', 'preferred_country', 'preferred_funding']);
+        $startUnsaved = $pendingPrefill > 0 || $errors->hasAny(['name', 'email', 'academic_status', 'target_degree', 'campus', 'major', 'gpa', 'age', 'nationality', 'work_experience_years', 'is_civil_servant', 'has_financial_need', 'study_field_categories', 'study_field_categories.*', 'preferred_countries', 'preferred_countries.*', 'preferred_funding']);
     @endphp
 
     <div class="pt-2 pb-32"
@@ -76,13 +76,15 @@
                 {{-- AI profile fill: pre-fills the form below. Nothing is saved until the student presses Save. --}}
                 <div class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm" x-data="{ loading: false }">
                     <h3 class="font-display text-xl font-semibold text-ink">{{ __('Tell us about yourself') }}</h3>
-                    <p class="mt-1 text-sm text-ink-soft">{{ __('Write a few sentences in your own words and we will fill in the form below for you to check. For example: your major, semester, GPA, age and campus.') }}</p>
+                    <p class="mt-1 text-sm text-ink-soft">{{ __('Write a few sentences in your own words and we will fill in the form below for you to check. For example: whether you are still in S1, the degree you want, your major, GPA and work experience.') }}</p>
 
                     <div class="mt-4 rounded-2xl bg-cream/40 p-4 text-sm text-ink">
                         <p class="font-semibold text-ink">{{ __('What you can mention') }}</p>
                         <ul class="mt-2 list-disc space-y-1 pl-5">
                             <li>{{ __('Your university or campus and your major') }}</li>
-                            <li>{{ __('Your current semester (a number, like "semester 5")') }}</li>
+                            <li>{{ __('Whether you are still in S1, have graduated, or are working') }}</li>
+                            <li>{{ __('The degree you want a scholarship for (S2 or S3)') }}</li>
+                            <li>{{ __('How many years you have worked full time, and whether you are a civil servant (ASN)') }}</li>
                             <li>{{ __('Your GPA on a 4.0 scale (like "GPA 3.4 out of 4")') }}</li>
                             <li>{{ __('Your age and nationality') }}</li>
                             <li>{{ __('Whether you need financial support, only if you want to say so') }}</li>
@@ -90,7 +92,7 @@
                             <li>{{ __('Organizations, internships, jobs, volunteering, competitions or projects') }}</li>
                             <li>{{ __('What you would like to study and where, if you have a preference') }}</li>
                         </ul>
-                        <p class="mt-3 text-xs text-ink-soft">{{ __('We only fill in what you actually write. If a GPA uses another scale (like 10 or 100), or you only mention your year, we leave it blank so you can add it yourself. Nothing is saved until you check it and press Save.') }}</p>
+                        <p class="mt-3 text-xs text-ink-soft">{{ __('We only fill in what you actually write. If a GPA uses another scale (like 10 or 100), we leave it blank so you can add it yourself. Nothing is saved until you check it and press Save.') }}</p>
                     </div>
 
                     @if (session('ai_error'))
@@ -113,7 +115,7 @@
                         @csrf
                         <textarea name="text" rows="4" minlength="10" maxlength="4000" required
                             class="block w-full rounded-xl border-cream-dark bg-white shadow-sm focus:border-brand-500 focus:ring-brand-500"
-                            placeholder="{{ __('e.g. I am a 5th semester Informatics student, 20 years old, with a GPA of 3.4.') }}">{{ old('text') }}</textarea>
+                            placeholder="{{ __('e.g. I am a final-year Informatics student, 21 years old, with a GPA of 3.4. I want to do a master\'s in the UK.') }}">{{ old('text') }}</textarea>
                         <x-input-error class="mt-2" :messages="$errors->get('text')" />
 
                         <p class="mt-2 text-xs text-ink-soft">{{ __('Your text is sent to Google\'s Gemini AI to read it, and Qualora does not store it. Please leave out anything you would not want an AI service to process. You can always fill in the form by hand.') }}</p>

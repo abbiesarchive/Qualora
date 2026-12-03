@@ -309,7 +309,7 @@
                             <span x-show="!loading">{{ $fitNote ? __('Update my note') : __('See how my experience fits') }}</span>
                             <span x-show="loading" x-cloak>{{ __('Writing your note') }}</span>
                         </button>
-                        <p class="mt-2 text-xs text-ink-soft">{{ __('When you click, your major, semester, experiences and language scores (not your name, email or finances) are sent to Google Gemini to write this note. It is saved to your account and deleted with it.') }}</p>
+                        <p class="mt-2 text-xs text-ink-soft">{{ __('When you click, your major, academic status, target degree, experiences and language scores (not your name, email or finances) are sent to Google Gemini to write this note. It is saved to your account and deleted with it.') }}</p>
                     </form>
                 @endif
             </section>

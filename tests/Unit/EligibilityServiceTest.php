@@ -443,7 +443,7 @@ class EligibilityServiceTest extends TestCase
     public function test_rank_orders_by_status_then_location_preference_then_deadline(): void
     {
         $profile = $this->profile(['gpa' => 3.5]);
-        $plan = new UserStudyPlan(['preferred_country' => 'Europe']);
+        $plan = new UserStudyPlan(['preferred_countries' => ['Europe']]);
         $profile->setRelation('studyPlan', $plan);
 
         $notEligible = $this->scholarship(['name' => 'C', 'min_gpa' => 3.9, 'deadline' => '2026-11-20']);

@@ -85,8 +85,10 @@ TXT;
             'abroad' => $s->is_abroad === null ? null : ($s->is_abroad ? 'yes' : 'no'),
             'campus' => $s->campus ?: 'any campus (national)',
             'min_gpa' => $s->min_gpa ?? $e?->min_gpa,
-            'min_semester' => $s->min_semester ?? $e?->min_semester,
-            'max_semester' => $s->max_semester ?? $e?->max_semester,
+            'level' => $s->level,
+            'requires_degree_completed' => $s->requires_degree_completed === null ? null : ($s->requires_degree_completed ? 'yes' : 'no'),
+            'min_work_experience_years' => $s->min_experience_years ?? $e?->min_experience_years,
+            'civil_servants_only' => $s->requires_civil_servant === null ? null : ($s->requires_civil_servant ? 'yes' : 'no'),
             'max_age' => $s->max_age ?? $e?->max_age,
             'requires_financial_need' => ($s->requires_financial_need ?? $e?->requires_financial_need) === null
                 ? null : (($s->requires_financial_need ?? $e?->requires_financial_need) ? 'yes' : 'no'),

@@ -25,12 +25,14 @@ class AiExtractProfileTest extends TestCase
     private function fields(array $overrides = []): array
     {
         return $overrides + [
-            'campus' => null, 'major' => null, 'semester' => null, 'gpa' => null,
-            'age' => null, 'nationality' => null, 'has_financial_need' => null,
+            'academic_status' => null, 'target_degree' => null,
+            'campus' => null, 'major' => null, 'gpa' => null,
+            'age' => null, 'nationality' => null, 'work_experience_years' => null,
+            'is_civil_servant' => null, 'has_financial_need' => null,
         ];
     }
 
-    private function extract(User $user, string $text = 'I am a 5th semester Informatics student with GPA 3.4')
+    private function extract(User $user, string $text = 'I am a final-year Informatics student with GPA 3.4 and want a master\'s')
     {
         return $this->actingAs($user)->post(route('ai.extract-profile'), ['text' => $text]);
     }
@@ -45,13 +47,14 @@ class AiExtractProfileTest extends TestCase
 
     public function test_prefills_the_form_but_saves_nothing(): void
     {
-        Http::fake(['*' => Http::response($this->reply($this->fields(['major' => 'Informatics', 'semester' => 5, 'gpa' => 3.4])))]);
+        Http::fake(['*' => Http::response($this->reply($this->fields(['major' => 'Informatics', 'academic_status' => 's1_student', 'target_degree' => 'S2', 'gpa' => 3.4])))]);
         $user = User::factory()->create();
 
         $this->extract($user)
             ->assertRedirect(route('profile.edit'))
             ->assertSessionHas('ai_prefill.major', 'Informatics')
-            ->assertSessionHas('ai_prefill.semester', 5);
+            ->assertSessionHas('ai_prefill.academic_status', 's1_student')
+            ->assertSessionHas('ai_prefill.target_degree', 'S2');
 
         $this->assertNull($user->fresh()->profile, 'AI output must never be saved without confirmation');
     }
@@ -65,7 +68,7 @@ class AiExtractProfileTest extends TestCase
 
     public function test_out_of_range_values_are_rejected(): void
     {
-        foreach ([['semester' => 20], ['gpa' => 9.5], ['age' => 5]] as $bad) {
+        foreach ([['gpa' => 9.5], ['age' => 5], ['work_experience_years' => 80], ['academic_status' => 'astronaut'], ['target_degree' => 'S1']] as $bad) {
             Http::fake(['*' => Http::response($this->reply($this->fields($bad)))]);
             $user = User::factory()->create();
 
@@ -107,7 +110,7 @@ class AiExtractProfileTest extends TestCase
     public function test_profile_page_shows_the_box_and_result_banner(): void
     {
         $this->actingAs(User::factory()->create())
-            ->withSession(['ai_prefill' => ['major' => 'Law', 'semester' => 3]])
+            ->withSession(['ai_prefill' => ['major' => 'Law', 'target_degree' => 'S2']])
             ->get(route('profile.edit'))
             ->assertOk()
             ->assertSee(route('ai.extract-profile'), false)
@@ -117,8 +120,8 @@ class AiExtractProfileTest extends TestCase
     private function fullReply(array $overrides = []): array
     {
         return $this->reply($overrides + $this->fields() + [
-            'study_field_category' => null,
-            'preferred_country' => null,
+            'study_field_categories' => [],
+            'preferred_countries' => [],
             'languages' => [],
             'experiences' => [],
         ]);
@@ -128,8 +131,8 @@ class AiExtractProfileTest extends TestCase
     {
         return [
             'major' => 'Informatics',
-            'study_field_category' => 'Technology & Computing',
-            'preferred_country' => 'Europe',
+            'study_field_categories' => ['Technology & Computing', 'Engineering'],
+            'preferred_countries' => ['Europe'],
             'languages' => [['language_name' => 'English', 'certificate_type' => 'IELTS', 'certificate_score' => 6.5]],
             'experiences' => [
                 ['experience_type' => 'Leadership', 'experience_name' => 'Head of student council', 'description' => 'Led 20 members.'],
@@ -143,8 +146,8 @@ class AiExtractProfileTest extends TestCase
         Http::fake(['*' => Http::response($this->fullReply($this->suggestionData()))]);
 
         $this->extract(User::factory()->create())
-            ->assertSessionHas('ai_prefill.study_field_category', 'Technology & Computing')
-            ->assertSessionHas('ai_prefill.preferred_country', 'Europe');
+            ->assertSessionHas('ai_prefill.study_field_categories', ['Technology & Computing', 'Engineering'])
+            ->assertSessionHas('ai_prefill.preferred_countries', ['Europe']);
     }
 
     public function test_languages_and_experiences_are_suggested_but_never_saved(): void
@@ -212,7 +215,7 @@ class AiExtractProfileTest extends TestCase
             ['languages' => [['language_name' => 'Klingon', 'certificate_type' => null, 'certificate_score' => null]]],
             ['languages' => [['language_name' => 'English', 'certificate_type' => 'MadeUpTest', 'certificate_score' => null]]],
             ['experiences' => [['experience_type' => 'Hobby', 'experience_name' => 'x', 'description' => null]]],
-            ['preferred_country' => 'Atlantis'],
+            ['preferred_countries' => ['Atlantis']],
         ];
 
         foreach ($bad as $data) {
@@ -292,10 +295,10 @@ class AiExtractProfileTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->withSession(['ai_prefill' => ['major' => 'Law', 'semester' => 3]])
+        $this->actingAs($user)->withSession(['ai_prefill' => ['major' => 'Law', 'target_degree' => 'S2']])
             ->from(route('profile.edit'))
-            ->patch(route('profile.update'), ['name' => $user->name, 'major' => 'Medicine', 'semester' => 99])
-            ->assertSessionHasErrors('semester');
+            ->patch(route('profile.update'), ['name' => $user->name, 'major' => 'Medicine', 'gpa' => 9])
+            ->assertSessionHasErrors('gpa');
 
         $this->actingAs($user)->get(route('profile.edit'))->assertSee('value="Medicine"', false);
     }

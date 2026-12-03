@@ -69,7 +69,8 @@ class TranslationCoverageTest extends TestCase
             ...Profile::ACADEMIC_STATUSES,
             ...Profile::TARGET_DEGREES,
             // Dashboard "not added yet" chips and seeded scholarship labels.
-            'GPA', 'Semester', 'Major', 'Age', 'Campus', 'Nationality', 'Financial need',
+            'Academic status', 'Target degree', 'GPA', 'Major', 'Age', 'Campus', 'Nationality',
+            'Work experience', 'Civil servant (ASN)', 'Financial need',
             'Fully Funded', 'Partial', 'Full', 'Government', 'Private',
             'Tuition', 'Living Allowance', 'Mentorship', 'Book Allowance', 'Accommodation', 'Travel',
         ];

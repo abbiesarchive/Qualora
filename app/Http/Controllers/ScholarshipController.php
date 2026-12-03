@@ -119,7 +119,7 @@ class ScholarshipController extends Controller
             'results' => $results,
             'sort' => $sort,
             'hasProfile' => $profile !== null,
-            'hasPreferences' => $profile?->studyPlan !== null && array_filter($profile->studyPlan->only(['study_field_category', 'preferred_country', 'preferred_funding'])) !== [],
+            'hasPreferences' => $profile?->studyPlan !== null && array_filter($profile->studyPlan->only(['study_field_categories', 'preferred_countries', 'preferred_funding'])) !== [],
             'filters' => $filters,
             'selectedCountries' => $selectedCountries,
             'countries' => $countries,

@@ -32,7 +32,7 @@
             </label>
             <label>
                 <span class="mb-1 block text-sm font-medium">Education level</span>
-                <input name="level" maxlength="255" value="{{ old('level', $scholarship->level) }}" placeholder="e.g. S1" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+                <input name="level" maxlength="255" value="{{ old('level', $scholarship->level) }}" placeholder="e.g. S2, S3 or S2/S3" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
             </label>
             <label>
                 <span class="mb-1 block text-sm font-medium">Campus</span>
@@ -99,12 +99,26 @@
                 </select>
             </label>
             <label>
-                <span class="mb-1 block text-sm font-medium">Minimum semester</span>
-                <input type="number" name="min_semester" min="1" max="255" value="{{ old('min_semester', $scholarship->min_semester) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+                <span class="mb-1 block text-sm font-medium">Finished previous degree before applying</span>
+                @php($requires_degree_completedValue = (string) old('requires_degree_completed', $scholarship->requires_degree_completed === null ? '' : (int) $scholarship->requires_degree_completed))
+                <select name="requires_degree_completed" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+                    <option value="" @selected($requires_degree_completedValue === '')>Not specified</option>
+                    <option value="1" @selected($requires_degree_completedValue === '1')>Required</option>
+                    <option value="0" @selected($requires_degree_completedValue === '0')>Not required</option>
+                </select>
             </label>
             <label>
-                <span class="mb-1 block text-sm font-medium">Maximum semester</span>
-                <input type="number" name="max_semester" min="1" max="255" value="{{ old('max_semester', $scholarship->max_semester) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+                <span class="mb-1 block text-sm font-medium">Minimum work experience (years)</span>
+                <input type="number" name="min_experience_years" min="0" max="50" step="0.5" value="{{ old('min_experience_years', $scholarship->min_experience_years) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+            </label>
+            <label>
+                <span class="mb-1 block text-sm font-medium">Civil servants (ASN) only</span>
+                @php($requires_civil_servantValue = (string) old('requires_civil_servant', $scholarship->requires_civil_servant === null ? '' : (int) $scholarship->requires_civil_servant))
+                <select name="requires_civil_servant" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
+                    <option value="" @selected($requires_civil_servantValue === '')>Not specified</option>
+                    <option value="1" @selected($requires_civil_servantValue === '1')>Required</option>
+                    <option value="0" @selected($requires_civil_servantValue === '0')>Not required</option>
+                </select>
             </label>
             <label>
                 <span class="mb-1 block text-sm font-medium">Minimum age</span>

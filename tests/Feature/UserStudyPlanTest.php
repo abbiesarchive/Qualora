@@ -17,20 +17,18 @@ class UserStudyPlanTest extends TestCase
 
         $this->actingAs($user)
             ->post('/profile/study-plan', [
-                'study_field_category' => 'Engineering',
-                'preferred_country' => 'Europe',
+                'study_field_categories' => ['Engineering', 'Technology & Computing'],
+                'preferred_countries' => ['Europe', 'Oceania'],
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
         $studyPlanId = $profile->studyPlan()->value('user_study_plans_id');
 
-        $this->assertDatabaseHas('user_study_plans', [
-            'user_study_plans_id' => $studyPlanId,
-            'profile_id' => $profile->id,
-            'study_field_category' => 'Engineering',
-            'preferred_country' => 'Europe',
-        ]);
+        $plan = $profile->studyPlan()->firstOrFail();
+        $this->assertSame($studyPlanId, $plan->getKey());
+        $this->assertSame(['Engineering', 'Technology & Computing'], $plan->study_field_categories);
+        $this->assertSame(['Europe', 'Oceania'], $plan->preferred_countries);
 
         $this->get('/profile')
             ->assertOk()
@@ -40,32 +38,27 @@ class UserStudyPlanTest extends TestCase
             ->assertDontSee('Delete Study Plan');
 
         $this->patch("/profile/study-plan/{$studyPlanId}", [
-            'study_field_category' => 'Technology & Computing',
-            'preferred_country' => 'Asia (outside Indonesia)',
+            'study_field_categories' => ['Technology & Computing'],
+            'preferred_countries' => ['Asia (outside Indonesia)'],
             'profile_id' => $profile->id + 1,
         ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
         $this->assertDatabaseCount('user_study_plans', 1);
-        $this->assertDatabaseHas('user_study_plans', [
-            'user_study_plans_id' => $studyPlanId,
-            'profile_id' => $profile->id,
-            'study_field_category' => 'Technology & Computing',
-            'preferred_country' => 'Asia (outside Indonesia)',
-        ]);
+        $plan->refresh();
+        $this->assertSame($profile->id, $plan->profile_id);
+        $this->assertSame(['Technology & Computing'], $plan->study_field_categories);
+        $this->assertSame(['Asia (outside Indonesia)'], $plan->preferred_countries);
 
         $this->post('/profile/study-plan', [
-            'study_field_category' => 'Education',
+            'study_field_categories' => ['Education'],
         ])
             ->assertRedirect('/profile')
             ->assertSessionHas('status', 'study-plan-already-exists');
 
         $this->assertDatabaseCount('user_study_plans', 1);
-        $this->assertDatabaseHas('user_study_plans', [
-            'user_study_plans_id' => $studyPlanId,
-            'study_field_category' => 'Technology & Computing',
-        ]);
+        $this->assertSame(['Technology & Computing'], $plan->refresh()->study_field_categories);
 
         $this->delete("/profile/study-plan/{$studyPlanId}")
             ->assertRedirect('/profile');
@@ -80,7 +73,7 @@ class UserStudyPlanTest extends TestCase
         $owner = User::factory()->create();
         $ownerProfile = $owner->profile()->create([]);
         $ownerPlan = $ownerProfile->studyPlan()->create([
-            'study_field_category' => 'Business & Economics',
+            'study_field_categories' => ['Business & Economics'],
         ]);
 
         $otherUser = User::factory()->create();
@@ -92,26 +85,20 @@ class UserStudyPlanTest extends TestCase
             ->assertViewHas('studyPlan', fn ($plan) => $plan === null);
 
         $this->post('/profile/study-plan', [
-            'study_field_category' => 'Health & Medicine',
+            'study_field_categories' => ['Health & Medicine'],
             'profile_id' => $ownerProfile->id,
         ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
         $this->patch("/profile/study-plan/{$ownerPlan->getKey()}", [
-            'study_field_category' => 'Other',
+            'study_field_categories' => ['Other'],
         ])->assertNotFound();
 
         $this->delete("/profile/study-plan/{$ownerPlan->getKey()}")->assertNotFound();
 
-        $this->assertDatabaseHas('user_study_plans', [
-            'profile_id' => $ownerProfile->id,
-            'study_field_category' => 'Business & Economics',
-        ]);
-        $this->assertDatabaseHas('user_study_plans', [
-            'profile_id' => $otherProfile->id,
-            'study_field_category' => 'Health & Medicine',
-        ]);
+        $this->assertSame(['Business & Economics'], $ownerPlan->refresh()->study_field_categories);
+        $this->assertSame(['Health & Medicine'], $otherProfile->studyPlan()->firstOrFail()->study_field_categories);
     }
 
     public function test_guest_cannot_access_study_plan_operations(): void
@@ -145,9 +132,9 @@ class UserStudyPlanTest extends TestCase
 
         $this->actingAs($user)
             ->post('/profile/study-plan', [
-                'study_field_category' => 'Underwater Basket Weaving',
-                'preferred_country' => 'Atlantis',
+                'study_field_categories' => ['Engineering', 'Underwater Basket Weaving'],
+                'preferred_countries' => ['Atlantis'],
             ])
-            ->assertSessionHasErrors(['study_field_category', 'preferred_country']);
+            ->assertSessionHasErrors(['study_field_categories.1', 'preferred_countries.0']);
     }
 }

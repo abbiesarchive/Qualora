@@ -14,7 +14,7 @@ class UserStudyPlanController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate($this->rules());
+        $validated = $this->validated($request);
         $profile = $request->user()->profile()->firstOrCreate([]);
 
         if ($profile->studyPlan()->exists()) {
@@ -28,7 +28,7 @@ class UserStudyPlanController extends Controller
 
     public function update(Request $request, string $userStudyPlan): RedirectResponse
     {
-        $validated = $request->validate($this->rules());
+        $validated = $this->validated($request);
         $studyPlan = $this->profileForAuthenticatedUser()
             ->studyPlan()
             ->whereKey($userStudyPlan)
@@ -50,16 +50,22 @@ class UserStudyPlanController extends Controller
         return Redirect::route('profile.edit')->with('status', 'study-plan-deleted');
     }
 
-    /**
-     * @return array<string, array<int, string>>
-     */
-    private function rules(): array
+    /** @return array<string, mixed> */
+    private function validated(Request $request): array
     {
-        return [
-            'study_field_category' => ['nullable', 'string', Rule::in(UserStudyPlan::FIELDS)],
-            'preferred_country' => ['nullable', 'string', Rule::in(UserStudyPlan::LOCATIONS)],
+        foreach (UserStudyPlan::LIST_FIELDS as $field) {
+            if ($request->has($field)) {
+                $request->merge([$field => UserStudyPlan::cleanList($request->input($field))]);
+            }
+        }
+
+        return $request->validate([
+            'study_field_categories' => ['nullable', 'array', 'max:'.count(UserStudyPlan::FIELDS)],
+            'study_field_categories.*' => ['string', Rule::in(UserStudyPlan::FIELDS)],
+            'preferred_countries' => ['nullable', 'array', 'max:'.count(UserStudyPlan::LOCATIONS)],
+            'preferred_countries.*' => ['string', Rule::in(UserStudyPlan::LOCATIONS)],
             'preferred_funding' => ['nullable', 'string', Rule::in(array_keys(UserStudyPlan::FUNDING))],
-        ];
+        ]);
     }
 
     private function profileForAuthenticatedUser(): Profile

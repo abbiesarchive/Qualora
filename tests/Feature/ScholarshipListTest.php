@@ -202,7 +202,7 @@ class ScholarshipListTest extends TestCase
     {
         $user = User::factory()->create();
         $profile = $user->profile()->create(['gpa' => 3.5]);
-        $profile->studyPlan()->create(['preferred_country' => 'Indonesia']);
+        $profile->studyPlan()->create(['preferred_countries' => ['Indonesia']]);
 
         $this->createScholarship(['name' => 'Gap Grant', 'min_gpa' => 3.9, 'deadline' => today()->addDays(2)]);
         $this->createScholarship(['name' => 'Abroad Grant', 'min_gpa' => 3.0, 'is_abroad' => true, 'deadline' => today()->addDays(3)]);
