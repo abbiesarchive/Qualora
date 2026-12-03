@@ -26,6 +26,8 @@ class Scholarship extends Model
             'min_experience_years' => 'decimal:1',
             'requires_civil_servant' => 'boolean',
             'majors' => 'array',
+            'study_countries' => 'array',
+            'study_field_categories' => 'array',
             'allowed_nationalities' => 'array',
             'min_english_score' => 'decimal:1',
             'is_abroad' => 'boolean',
@@ -40,6 +42,75 @@ class Scholarship extends Model
             'is_active' => 'boolean',
             'ai_checklist' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Kept for older code and the AI explanation: true when studying outside
+        // Indonesia is possible (including "any country").
+        static::saving(function (Scholarship $s): void {
+            $s->is_abroad = $s->anyCountry() || array_diff($s->countries(), ['Indonesia']) !== [];
+        });
+    }
+
+    /**
+     * Countries where the scholarship can be used: its own list plus any loaded
+     * study requirements. An empty list means any country (the student chooses).
+     *
+     * @return list<string>
+     */
+    public function countries(): array
+    {
+        $fromRequirements = $this->relationLoaded('studyRequirements')
+            ? $this->studyRequirements->pluck('study_country')->all()
+            : [];
+
+        return $this->cleanList([...($this->study_countries ?? []), ...$fromRequirements]);
+    }
+
+    public function anyCountry(): bool
+    {
+        return $this->countries() === [];
+    }
+
+    /** True when the student could study in $country (always, for "any country"). */
+    public function offersCountry(string $country): bool
+    {
+        return $this->anyCountry() || in_array(mb_strtolower($country), array_map('mb_strtolower', $this->countries()), true);
+    }
+
+    /** "United Kingdom, Germany" or "Any country (your choice)". */
+    public function countryLabel(): string
+    {
+        return $this->anyCountry() ? __('Any country (your choice)') : implode(', ', $this->countries());
+    }
+
+    /**
+     * Fields of study the scholarship is limited to. Empty means open to all fields.
+     *
+     * @return list<string>
+     */
+    public function fields(): array
+    {
+        $fromRequirements = $this->relationLoaded('studyRequirements')
+            ? $this->studyRequirements->pluck('study_field_category')->all()
+            : [];
+
+        return $this->cleanList([...($this->study_field_categories ?? []), ...$fromRequirements]);
+    }
+
+    /** @return list<string> */
+    private function cleanList(array $values): array
+    {
+        $clean = [];
+        foreach ($values as $value) {
+            $value = trim((string) $value);
+            if ($value !== '' && ! in_array(mb_strtolower($value), array_map('mb_strtolower', $clean), true)) {
+                $clean[] = $value;
+            }
+        }
+
+        return $clean;
     }
 
     public function savedBy(): HasMany

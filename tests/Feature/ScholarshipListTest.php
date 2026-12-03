@@ -46,12 +46,12 @@ class ScholarshipListTest extends TestCase
         $user = User::factory()->create();
         $domestic = $this->createScholarship([
             'name' => 'Domestic Grant',
-            'is_abroad' => false,
+            'study_countries' => ['Indonesia'],
             'deadline' => null,
         ]);
         $this->createScholarship([
             'name' => 'Abroad Grant',
-            'is_abroad' => true,
+            'study_countries' => ['Japan'],
             'deadline' => null,
         ]);
 
@@ -98,11 +98,11 @@ class ScholarshipListTest extends TestCase
         $user = User::factory()->create();
         $japan = $this->createScholarship([
             'name' => 'Japan Grant',
-            'study_country' => 'Japan',
+            'study_countries' => ['Japan'],
         ]);
         $this->createScholarship([
             'name' => 'Indonesia Grant',
-            'study_country' => 'Indonesia',
+            'study_countries' => ['Indonesia'],
         ]);
 
         $this->actingAs($user)
@@ -176,12 +176,26 @@ class ScholarshipListTest extends TestCase
             ->assertDontSee('Not Yet Open Grant');
     }
 
+    public function test_any_country_scholarships_match_every_country_and_location_filter(): void
+    {
+        $user = User::factory()->create();
+        $this->createScholarship(['name' => 'Anywhere Grant', 'study_countries' => null]);
+        $this->createScholarship(['name' => 'Canada Grant', 'study_countries' => ['Canada']]);
+
+        $this->actingAs($user)->get(route('scholarships.index', ['countries' => ['Japan']]))
+            ->assertSee('Anywhere Grant')->assertDontSee('Canada Grant');
+        $this->actingAs($user)->get(route('scholarships.index', ['location' => 'domestic']))
+            ->assertSee('Anywhere Grant')->assertDontSee('Canada Grant');
+        $this->actingAs($user)->get(route('scholarships.index', ['location' => 'abroad']))
+            ->assertSee('Anywhere Grant')->assertSee('Canada Grant');
+    }
+
     public function test_user_can_view_scholarship_detail(): void
     {
         $user = User::factory()->create();
         $scholarship = $this->createScholarship([
             'name' => 'Merit Award',
-            'study_country' => 'Indonesia',
+            'study_countries' => ['Indonesia'],
         ]);
 
         $this->actingAs($user)
@@ -205,8 +219,8 @@ class ScholarshipListTest extends TestCase
         $profile->studyPlan()->create(['preferred_countries' => ['Indonesia']]);
 
         $this->createScholarship(['name' => 'Gap Grant', 'min_gpa' => 3.9, 'deadline' => today()->addDays(2)]);
-        $this->createScholarship(['name' => 'Abroad Grant', 'min_gpa' => 3.0, 'is_abroad' => true, 'deadline' => today()->addDays(3)]);
-        $this->createScholarship(['name' => 'Home Grant', 'min_gpa' => 3.0, 'is_abroad' => false, 'deadline' => today()->addDays(30)]);
+        $this->createScholarship(['name' => 'Abroad Grant', 'min_gpa' => 3.0, 'study_countries' => ['Japan'], 'deadline' => today()->addDays(3)]);
+        $this->createScholarship(['name' => 'Home Grant', 'min_gpa' => 3.0, 'study_countries' => ['Indonesia'], 'deadline' => today()->addDays(30)]);
 
         $this->actingAs($user)
             ->get(route('scholarships.index'))

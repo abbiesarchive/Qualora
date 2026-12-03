@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Profile;
 use App\Models\Scholarship;
-use Illuminate\Support\Collection;
 
 /**
  * How well a scholarship fits what the student is looking for (field of interest,
@@ -85,14 +84,7 @@ class PreferenceMatchService
         }
 
         $label = __('Field of interest');
-        $fields = $this->studyRequirements($s)
-            ->pluck('study_field_category')
-            ->push($s->study_field_category)
-            ->map(fn ($f) => trim((string) $f))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        $fields = $s->fields();
 
         if ($fields === []) {
             return $this->item('field', $label, true, __('Open to all fields, including :field.', ['field' => $this->labels($wanted)]));
@@ -105,7 +97,12 @@ class PreferenceMatchService
             : __('Focuses on :fields.', ['fields' => $this->labels($fields)]));
     }
 
-    /** @param  list<string>  $wanted  any of these fits */
+    /**
+     * The student's picks are regions ("Europe") or "Indonesia"; a scholarship lists
+     * countries, or none for "any country". Any overlap is a fit.
+     *
+     * @param  list<string>  $wanted  any of these fits
+     */
     private function locationItem(array $wanted, Scholarship $s): ?array
     {
         if ($wanted === []) {
@@ -118,42 +115,18 @@ class PreferenceMatchService
             return $this->item('location', $label, true, __('You are open to studying anywhere.'));
         }
 
-        $place = $this->labels($wanted);
-
-        if (! $s->is_abroad) {
-            $fits = in_array('Indonesia', $wanted, true);
-
-            return $this->item('location', $label, $fits, $fits
-                ? __('Study in Indonesia, as you prefer.')
-                : __('Study in Indonesia, you prefer :place.', ['place' => $place]));
+        if ($s->anyCountry()) {
+            return $this->item('location', $label, true, __('You choose the country, so it can match :place.', ['place' => $this->labels($wanted)]));
         }
 
-        $abroad = array_values(array_diff($wanted, ['Indonesia']));
-
-        if ($abroad === []) {
-            return $this->item('location', $label, false, __('Study abroad, you prefer Indonesia.'));
-        }
-
-        $countries = $this->studyRequirements($s)
-            ->pluck('study_country')
-            ->push($s->study_country)
-            ->map(fn ($c) => trim((string) $c))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-
-        // Abroad, but no destination stated: it fits a student who wants to go abroad.
-        if ($countries === []) {
-            return $this->item('location', $label, true, __('Study abroad, as you prefer.'));
-        }
-
-        $regions = array_map(fn (string $c) => $this->regionOf($c), $countries);
-        $fits = array_intersect($abroad, $regions) !== [];
+        $countries = $s->countries();
+        $offered = array_map(fn (string $c) => mb_strtolower($c) === 'indonesia' ? 'Indonesia' : $this->regionOf($c), $countries);
+        $fits = array_intersect($wanted, $offered) !== [];
+        $where = implode(', ', $countries);
 
         return $this->item('location', $label, $fits, $fits
-            ? __('Study in :countries, as you prefer.', ['countries' => implode(', ', $countries)])
-            : __('Study in :countries, you prefer :place.', ['countries' => implode(', ', $countries), 'place' => $place]));
+            ? __('Study in :countries, as you prefer.', ['countries' => $where])
+            : __('Study in :countries, you prefer :place.', ['countries' => $where, 'place' => $this->labels($wanted)]));
     }
 
     private function fundingItem(?string $wanted, Scholarship $s): ?array
@@ -207,12 +180,6 @@ class PreferenceMatchService
         }
 
         return null;
-    }
-
-    /** Only use study requirements that were loaded, so this stays free of queries. */
-    private function studyRequirements(Scholarship $s): Collection
-    {
-        return $s->relationLoaded('studyRequirements') ? $s->studyRequirements->toBase() : collect();
     }
 
     private function blank(?string $value): bool

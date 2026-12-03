@@ -26,8 +26,8 @@
                         <p class="font-medium truncate xl:whitespace-normal xl:line-clamp-2">{{ $s->name }}</p>
                         <p class="text-sm text-ink-soft truncate xl:whitespace-normal xl:text-xs">
                             {{ $s->provider }} · {{ __('Closes :date', ['date' => $s->deadline->translatedFormat('j M Y')]) }}
-                            @if ($s->study_country)
-                                · {{ __('Country') }}: {{ $s->study_country }}
+                            @if ($s->countryLabel() !== '')
+                                · {{ __('Country') }}: {{ $s->countryLabel() }}
                             @endif
                             @if ($s->last_verified)
                                 · {{ __('Verified :date', ['date' => $s->last_verified->translatedFormat('j M Y')]) }}
@@ -245,8 +245,8 @@
                                     </h2>
                                     <p class="mt-0.5 truncate text-sm text-ink-soft">
                                         {{ $scholarship->provider }}
-                                        @if ($scholarship->study_country)
-                                            · {{ __('Country') }}: {{ $scholarship->study_country }}
+                                        @if ($scholarship->countryLabel() !== '')
+                                            · {{ __('Country') }}: {{ $scholarship->countryLabel() }}
                                         @endif
                                         @if ($scholarship->scholarship_category)
                                             · {{ __($scholarship->scholarship_category) }}

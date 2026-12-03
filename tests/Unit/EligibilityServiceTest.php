@@ -447,8 +447,8 @@ class EligibilityServiceTest extends TestCase
         $profile->setRelation('studyPlan', $plan);
 
         $notEligible = $this->scholarship(['name' => 'C', 'min_gpa' => 3.9, 'deadline' => '2026-11-20']);
-        $laterHome = $this->scholarship(['name' => 'B-home', 'min_gpa' => 3.0, 'is_abroad' => false, 'deadline' => '2026-11-25']);
-        $abroad = $this->scholarship(['name' => 'A-abroad', 'min_gpa' => 3.0, 'is_abroad' => true, 'deadline' => '2026-12-30']);
+        $laterHome = $this->scholarship(['name' => 'B-home', 'min_gpa' => 3.0, 'study_countries' => ['Indonesia'], 'deadline' => '2026-11-25']);
+        $abroad = $this->scholarship(['name' => 'A-abroad', 'min_gpa' => 3.0, 'study_countries' => ['Germany'], 'deadline' => '2026-12-30']);
 
         $ranked = $this->service->rank($profile, [$notEligible, $laterHome, $abroad]);
 

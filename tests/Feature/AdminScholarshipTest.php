@@ -45,21 +45,21 @@ class AdminScholarshipTest extends TestCase
             ->assertOk()
             ->assertSee('Add scholarship')
             ->assertSee('Official URL')
-            ->assertSee('Scholarship location')
-            ->assertSee('value="Afghanistan"', false)
+            ->assertSee('Where can the scholarship be used?')
+            ->assertSee('Afghanistan')
             ->assertSee('Japan')
-            ->assertSee('value="Zimbabwe"', false)
+            ->assertSee('Zimbabwe')
             ->assertDontSee('Country of study');
 
         $this->post(route('admin.scholarships.store'), $this->validScholarship([
             'name' => 'Admin Added Grant',
-            'study_country' => 'Japan',
+            'study_countries' => ['Japan'],
             'majors' => 'Informatics, Computer Science',
             'required_documents' => "Transcript\nStudent ID",
         ]))->assertRedirect();
 
         $scholarship = Scholarship::where('name', 'Admin Added Grant')->firstOrFail();
-        $this->assertSame('Japan', $scholarship->study_country);
+        $this->assertSame(['Japan'], $scholarship->study_countries);
         $this->assertTrue($scholarship->is_abroad);
         $this->assertSame(['Informatics', 'Computer Science'], $scholarship->majors);
         $this->assertSame(['Transcript', 'Student ID'], $scholarship->required_documents);
@@ -73,7 +73,7 @@ class AdminScholarshipTest extends TestCase
             ->assertOk()
             ->assertSee('Admin Added Grant')
             ->assertSee('Example Foundation')
-            ->assertSee('Scholarship location')
+            ->assertSee('Where it can be used')
             ->assertDontSee('Country of study')
             ->assertSee('Japan');
 
@@ -84,7 +84,7 @@ class AdminScholarshipTest extends TestCase
 
         $this->put(route('admin.scholarships.update', $scholarship), $this->validScholarship([
             'name' => 'Admin Updated Grant',
-            'study_country' => 'Japan',
+            'study_countries' => ['Japan'],
         ]))->assertRedirect(route('admin.scholarships.show', $scholarship));
 
         $this->assertDatabaseHas('scholarships', ['id' => $scholarship->id, 'name' => 'Admin Updated Grant']);
@@ -115,21 +115,21 @@ class AdminScholarshipTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.scholarships.store'), $this->validScholarship([
             'min_age' => '18',
-            'study_field_category' => 'Engineering',
-            'study_country' => 'Japan',
+            'study_field_categories' => ['Engineering'],
+            'study_countries' => ['Japan'],
             'announcement_date' => today()->addMonth()->toDateString(),
         ]))->assertRedirect();
 
         $s = Scholarship::where('name', 'Test Grant')->sole();
         $this->assertSame(18, $s->min_age);
-        $this->assertSame('Engineering', $s->study_field_category);
-        $this->assertSame('Japan', $s->study_country);
+        $this->assertSame(['Engineering'], $s->study_field_categories);
+        $this->assertSame(['Japan'], $s->study_countries);
         $this->assertTrue($s->is_abroad);
         $this->assertNotNull($s->announcement_date);
 
         $this->actingAs($admin)
-            ->post(route('admin.scholarships.store'), $this->validScholarship(['name' => 'Bad', 'study_field_category' => 'Astrology']))
-            ->assertSessionHasErrors('study_field_category');
+            ->post(route('admin.scholarships.store'), $this->validScholarship(['name' => 'Bad', 'study_field_categories' => ['Astrology']]))
+            ->assertSessionHasErrors('study_field_categories.0');
     }
 
     public function test_admin_cannot_save_a_country_outside_the_country_list(): void
@@ -140,9 +140,9 @@ class AdminScholarshipTest extends TestCase
         $this->actingAs($admin)
             ->from(route('admin.scholarships.create'))
             ->post(route('admin.scholarships.store'), $this->validScholarship([
-                'study_country' => 'Atlantis',
+                'study_countries' => ['Atlantis'],
             ]))
-            ->assertSessionHasErrors('study_country');
+            ->assertSessionHasErrors('study_countries.0');
 
         $this->assertDatabaseMissing('scholarships', ['name' => 'Test Grant']);
     }
@@ -155,9 +155,9 @@ class AdminScholarshipTest extends TestCase
         $this->actingAs($admin)
             ->from(route('admin.scholarships.create'))
             ->post(route('admin.scholarships.store'), $this->validScholarship([
-                'study_country' => '',
+                'study_countries' => [],
             ]))
-            ->assertSessionHasErrors('study_country');
+            ->assertSessionHasErrors('study_countries');
 
         $this->assertDatabaseMissing('scholarships', ['name' => 'Test Grant']);
     }
@@ -175,13 +175,50 @@ class AdminScholarshipTest extends TestCase
         $this->assertFalse($scholarship->is_abroad);
     }
 
+    public function test_admin_can_save_several_countries_and_fields_or_any_country(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $this->actingAs($admin);
+
+        $this->post(route('admin.scholarships.store'), $this->validScholarship([
+            'name' => 'Multi Grant',
+            'study_countries' => ['Germany', 'Indonesia', 'Germany'],
+            'study_field_categories' => ['Engineering', 'Education'],
+        ]))->assertSessionHasNoErrors();
+        $multi = Scholarship::where('name', 'Multi Grant')->sole();
+        $this->assertSame(['Germany', 'Indonesia'], $multi->study_countries);
+        $this->assertSame(['Engineering', 'Education'], $multi->study_field_categories);
+        $this->assertTrue($multi->is_abroad);
+
+        // "Any country" wins even if countries were picked before the box was ticked.
+        $this->post(route('admin.scholarships.store'), $this->validScholarship([
+            'name' => 'Anywhere Grant', 'any_country' => '1', 'study_countries' => ['Japan'],
+        ]))->assertSessionHasNoErrors();
+        $anywhere = Scholarship::where('name', 'Anywhere Grant')->sole();
+        $this->assertNull($anywhere->study_countries);
+        $this->assertTrue($anywhere->anyCountry());
+
+        $this->get(route('admin.scholarships.show', $anywhere))->assertSee('Any country (student chooses)');
+    }
+
+    public function test_choosing_no_country_and_not_any_country_explains_what_to_do(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+
+        $this->actingAs($admin)
+            ->post(route('admin.scholarships.store'), $this->validScholarship(['study_countries' => []]))
+            ->assertSessionHasErrors(['study_countries' => 'Pick at least one country, or tick "Any country".']);
+    }
+
     private function validScholarship(array $overrides = []): array
     {
         return array_replace([
             'name' => 'Test Grant',
             'provider' => 'Example Foundation',
             'scholarship_type' => 'full',
-            'study_country' => 'Indonesia',
+            'study_countries' => ['Indonesia'],
             'official_url' => 'https://example.org/apply',
             'last_verified' => today()->toDateString(),
             'year' => today()->year,

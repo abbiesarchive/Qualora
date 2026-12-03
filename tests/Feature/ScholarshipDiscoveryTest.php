@@ -45,8 +45,8 @@ class ScholarshipDiscoveryTest extends TestCase
             'name' => 'Example Master\'s Award', 'provider' => 'Example Foundation', 'campus' => null, 'level' => 'S2',
             'min_gpa' => 3.0, 'requires_degree_completed' => true, 'min_experience_years' => 2, 'requires_civil_servant' => null,
             'min_age' => null, 'max_age' => null, 'requires_financial_need' => null, 'majors' => [], 'allowed_nationalities' => [],
-            'english_test_type' => 'IELTS', 'min_english_score' => 6.5, 'scholarship_type' => 'full', 'study_field_category' => null,
-            'study_country' => 'United Kingdom', 'other_requirements' => null, 'required_documents' => ['CV'], 'benefits' => null,
+            'english_test_type' => 'IELTS', 'min_english_score' => 6.5, 'scholarship_type' => 'full', 'study_field_categories' => [],
+            'study_countries' => ['United Kingdom'], 'other_requirements' => null, 'required_documents' => ['CV'], 'benefits' => null,
             'open_date' => null, 'deadline' => '2027-01-31', 'announcement_date' => null,
             'official_url' => self::SITE.'/scholarships/masters', 'contact_info' => null, 'year' => 2027,
         ];
@@ -243,7 +243,7 @@ class ScholarshipDiscoveryTest extends TestCase
             0 => [
                 'include' => '1', 'name' => 'Example Master\'s Award', 'provider' => 'Example Foundation', 'year' => 2027,
                 'level' => 'S2', 'requires_degree_completed' => '1', 'min_experience_years' => '2',
-                'study_country' => 'United Kingdom', 'is_active' => '1',
+                'study_countries' => ['United Kingdom'], 'is_active' => '1',
                 'official_url' => self::SITE.'/scholarships/masters', 'last_verified' => today()->toDateString(),
             ],
             1 => ['name' => 'Not Relevant Award'],
