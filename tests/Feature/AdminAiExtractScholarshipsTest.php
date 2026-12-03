@@ -36,7 +36,7 @@ class AdminAiExtractScholarshipsTest extends TestCase
     private function item(array $overrides = []): array
     {
         return $overrides + [
-            'name' => 'Beasiswa Unggulan', 'provider' => 'Example Foundation', 'campus' => null, 'level' => 'S1',
+            'name' => 'Beasiswa Unggulan', 'provider' => 'Example Foundation', 'campus' => null, 'level' => 'S2',
             'min_gpa' => 3.25, 'min_semester' => null, 'max_semester' => null, 'max_age' => null,
             'requires_financial_need' => null, 'majors' => [], 'allowed_nationalities' => [],
             'english_test_type' => null, 'min_english_score' => null, 'scholarship_type' => null,

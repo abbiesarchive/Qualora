@@ -64,14 +64,18 @@ class EligibilityServiceTest extends TestCase
     public function test_student_who_meets_every_rule_is_eligible(): void
     {
         $s = $this->scholarship([
-            'min_gpa' => 3.25, 'min_semester' => 3, 'max_semester' => 6, 'max_age' => 23,
+            'level' => 'S2', 'requires_degree_completed' => true,
+            'min_gpa' => 3.25, 'max_age' => 35, 'min_experience_years' => 2,
+            'requires_civil_servant' => true,
             'requires_financial_need' => true, 'majors' => ['Computer Science'],
             'allowed_nationalities' => ['Indonesian'], 'campus' => 'UI',
             'english_test_type' => 'IELTS', 'min_english_score' => 6.5,
             'deadline' => '2026-12-01',
         ]);
         $p = $this->profile([
-            'gpa' => 3.60, 'semester' => 4, 'age' => 20, 'has_financial_need' => true,
+            'academic_status' => 'professional', 'target_degree' => 'S2', 'work_experience_years' => 3,
+            'is_civil_servant' => true,
+            'gpa' => 3.60, 'age' => 26, 'has_financial_need' => true,
             'major' => 'computer science', 'nationality' => 'Indonesian', 'campus' => 'UI',
         ], [['language_name' => 'English', 'certificate_type' => 'IELTS', 'certificate_score' => '7.0']]);
 
@@ -79,7 +83,7 @@ class EligibilityServiceTest extends TestCase
 
         $this->assertSame('eligible', $result['status']);
         $this->assertSame($result['total'], $result['met']);
-        $this->assertSame(8, $result['total']); // is_active and deadline are not counted
+        $this->assertSame(11, $result['total']); // is_active and deadline are not counted
     }
 
     public function test_gpa_below_minimum_beyond_near_miss_fails(): void
@@ -162,14 +166,15 @@ class EligibilityServiceTest extends TestCase
         $this->assertSame('not_eligible', $result['status']);
     }
 
-    public function test_semester_range_includes_both_ends(): void
+    public function test_semester_is_no_longer_checked(): void
     {
-        $s = $this->scholarship(['min_semester' => 3, 'max_semester' => 6]);
+        $result = $this->service->check(
+            $this->profile(['semester' => 2]),
+            $this->scholarship(['min_semester' => 3, 'max_semester' => 6]),
+        );
 
-        $this->assertTrue($this->rule($this->service->check($this->profile(['semester' => 3]), $s), 'semester')['passed']);
-        $this->assertTrue($this->rule($this->service->check($this->profile(['semester' => 6]), $s), 'semester')['passed']);
-        $this->assertFalse($this->rule($this->service->check($this->profile(['semester' => 2]), $s), 'semester')['passed']);
-        $this->assertFalse($this->rule($this->service->check($this->profile(['semester' => 7]), $s), 'semester')['passed']);
+        $this->assertNull($this->rule($result, 'semester'));
+        $this->assertSame('eligible', $result['status']);
     }
 
     public function test_age_at_the_maximum_passes_and_one_over_fails(): void
@@ -221,20 +226,25 @@ class EligibilityServiceTest extends TestCase
 
         $this->assertNull($this->rule($result, 'min_gpa'));
         $this->assertNull($this->rule($result, 'age'));
-        $this->assertNull($this->rule($result, 'semester'));
+        $this->assertNull($this->rule($result, 'level'));
+        $this->assertNull($this->rule($result, 'degree_completed'));
+        $this->assertNull($this->rule($result, 'experience'));
+        $this->assertNull($this->rule($result, 'civil_servant'));
         $this->assertSame('eligible', $result['status']);
     }
 
     public function test_missing_profile_values_are_unknown_not_failed(): void
     {
         $s = $this->scholarship([
-            'min_gpa' => 3.25, 'min_semester' => 3, 'max_age' => 23, 'requires_financial_need' => true,
+            'level' => 'S2', 'requires_degree_completed' => true, 'min_experience_years' => 2,
+            'requires_civil_servant' => true,
+            'min_gpa' => 3.25, 'max_age' => 23, 'requires_financial_need' => true,
             'majors' => ['Law'], 'allowed_nationalities' => ['Indonesian'], 'campus' => 'UI',
             'english_test_type' => 'IELTS', 'min_english_score' => 6.5,
         ]);
         $result = $this->service->check($this->profile(), $s);
 
-        foreach (['min_gpa', 'semester', 'age', 'financial_need', 'major', 'nationality', 'campus', 'english'] as $rule) {
+        foreach (['level', 'degree_completed', 'experience', 'civil_servant', 'min_gpa', 'age', 'financial_need', 'major', 'nationality', 'campus', 'english'] as $rule) {
             $this->assertNull($this->rule($result, $rule)['passed'], "{$rule} should be unknown");
         }
         $this->assertSame('eligible', $result['status']);
@@ -310,24 +320,115 @@ class EligibilityServiceTest extends TestCase
         $this->assertFalse($this->rule($result, 'age')['passed']);
     }
 
-    public function test_s1_level_passes_and_other_levels_fail(): void
+    public function test_level_matches_the_degree_the_student_wants(): void
     {
-        $profile = $this->profile(['gpa' => 3.5]);
+        $master = $this->profile(['target_degree' => 'S2']);
+        $phd = $this->profile(['target_degree' => 'S3']);
 
-        $this->assertTrue($this->rule($this->service->check($profile, $this->scholarship(['level' => 'S1'])), 'level')['passed']);
-        $this->assertTrue($this->rule($this->service->check($profile, $this->scholarship(['level' => 'S1/S2'])), 'level')['passed']);
-        $this->assertTrue($this->rule($this->service->check($profile, $this->scholarship(['level' => 'Sarjana (S1) & D4'])), 'level')['passed']);
+        foreach (['S2', 'S2/S3', "Master's", 'Magister', 'Pascasarjana', 'All levels'] as $level) {
+            $this->assertTrue($this->rule($this->service->check($master, $this->scholarship(['level' => $level])), 'level')['passed'], $level);
+        }
+        foreach (['S3', 'S2/S3', 'PhD', 'Doktor', 'Postgraduate'] as $level) {
+            $this->assertTrue($this->rule($this->service->check($phd, $this->scholarship(['level' => $level])), 'level')['passed'], $level);
+        }
 
-        $s2 = $this->service->check($profile, $this->scholarship(['level' => 'S2']));
-        $this->assertFalse($this->rule($s2, 'level')['passed']);
-        $this->assertSame(EligibilityService::NOT_ELIGIBLE, $s2['status']);
+        $s1 = $this->service->check($master, $this->scholarship(['level' => 'S1']));
+        $this->assertFalse($this->rule($s1, 'level')['passed']);
+        $this->assertSame(EligibilityService::NOT_ELIGIBLE, $s1['status']);
 
-        $this->assertFalse($this->rule($this->service->check($profile, $this->scholarship(['level' => 'Pascasarjana'])), 'level')['passed']);
+        $this->assertFalse($this->rule($this->service->check($phd, $this->scholarship(['level' => "Master's"])), 'level')['passed']);
+    }
+
+    public function test_level_is_unknown_without_a_target_degree_and_counts_toward_the_total(): void
+    {
+        $result = $this->service->check($this->profile(), $this->scholarship(['level' => 'S2']));
+
+        $this->assertNull($this->rule($result, 'level')['passed']);
+        $this->assertSame(1, $result['total']);
+        $this->assertSame('eligible', $result['status']);
+    }
+
+    public function test_a_level_we_cannot_read_is_skipped(): void
+    {
+        $result = $this->service->check($this->profile(['target_degree' => 'S2']), $this->scholarship(['level' => 'Short course']));
+
+        $this->assertNull($this->rule($result, 'level'));
+    }
+
+    public function test_s1_graduate_words_do_not_count_as_a_postgraduate_level(): void
+    {
+        $result = $this->service->check($this->profile(['target_degree' => 'S2']), $this->scholarship(['level' => 'S1 graduates']));
+
+        $this->assertFalse($this->rule($result, 'level')['passed']);
+    }
+
+    public function test_an_s1_student_is_almost_when_a_finished_degree_is_required(): void
+    {
+        $s = $this->scholarship(['requires_degree_completed' => true]);
+
+        $student = $this->service->check($this->profile(['academic_status' => 's1_student']), $s);
+        $check = $this->rule($student, 'degree_completed');
+        $this->assertFalse($check['passed']);
+        $this->assertTrue($check['near_miss']);
+        $this->assertStringContainsString('Finish your degree first', $check['detail']);
+        $this->assertSame(EligibilityService::ALMOST, $student['status']);
+
+        foreach (['s1_graduate', 's2_graduate', 'professional'] as $status) {
+            $this->assertTrue($this->rule($this->service->check($this->profile(['academic_status' => $status]), $s), 'degree_completed')['passed'], $status);
+        }
+    }
+
+    public function test_degree_completed_rule_is_skipped_when_not_required(): void
+    {
+        $result = $this->service->check($this->profile(['academic_status' => 's1_student']), $this->scholarship(['requires_degree_completed' => false]));
+
+        $this->assertNull($this->rule($result, 'degree_completed'));
+    }
+
+    public function test_work_experience_at_the_minimum_passes(): void
+    {
+        $result = $this->service->check($this->profile(['work_experience_years' => 2]), $this->scholarship(['min_experience_years' => 2]));
+
+        $this->assertTrue($this->rule($result, 'experience')['passed']);
+    }
+
+    public function test_work_experience_shortfall_up_to_half_a_year_is_a_near_miss(): void
+    {
+        $s = $this->scholarship(['min_experience_years' => 2]);
+
+        $near = $this->service->check($this->profile(['work_experience_years' => 1.5]), $s);
+        $check = $this->rule($near, 'experience');
+        $this->assertFalse($check['passed']);
+        $this->assertTrue($check['near_miss']);
+        $this->assertStringContainsString('1.5 years of work experience, required 2.', $check['detail']);
+        $this->assertSame(EligibilityService::ALMOST, $near['status']);
+
+        $far = $this->service->check($this->profile(['work_experience_years' => 1.4]), $s);
+        $this->assertFalse($this->rule($far, 'experience')['near_miss']);
+        $this->assertSame(EligibilityService::NOT_ELIGIBLE, $far['status']);
+    }
+
+    public function test_work_experience_falls_back_to_the_detailed_eligibility_record(): void
+    {
+        $s = new Scholarship(['name' => 'Test', 'is_active' => true]);
+        $s->setRelation('eligibility', new ScholarshipEligibility(['min_experience_years' => 2]));
+
+        $this->assertFalse($this->rule($this->service->check($this->profile(['work_experience_years' => 0]), $s), 'experience')['passed']);
+    }
+
+    public function test_civil_servant_only_scholarship(): void
+    {
+        $s = $this->scholarship(['requires_civil_servant' => true]);
+
+        $this->assertTrue($this->rule($this->service->check($this->profile(['is_civil_servant' => true]), $s), 'civil_servant')['passed']);
+        $no = $this->service->check($this->profile(['is_civil_servant' => false]), $s);
+        $this->assertFalse($this->rule($no, 'civil_servant')['passed']);
+        $this->assertSame(EligibilityService::NOT_ELIGIBLE, $no['status']);
     }
 
     public function test_no_level_stated_skips_the_level_rule(): void
     {
-        $result = $this->service->check($this->profile(['gpa' => 3.5]), $this->scholarship(['level' => null]));
+        $result = $this->service->check($this->profile(['target_degree' => 'S2']), $this->scholarship(['level' => null]));
 
         $this->assertNull($this->rule($result, 'level'));
     }

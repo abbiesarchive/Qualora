@@ -163,7 +163,7 @@ class RealtimeBroadcastTest extends TestCase
         return Scholarship::forceCreate([
             'name' => 'Test Scholarship '.uniqid(),
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'scholarship_type' => 'full',
             'official_url' => 'https://example.org/apply',
             'last_verified' => today(),

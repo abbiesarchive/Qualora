@@ -21,15 +21,27 @@ class EligibilityService
     /** A GPA shortfall up to this much counts as a near miss. */
     public const GPA_NEAR_MISS = 0.15;
 
-    /** Qualora is for enrolled S1 students; these words in a scholarship's level mean S1 students fit. */
-    private const UNDERGRADUATE_LEVEL = '/\b(s1|d4|sarjana|bachelor\'?s?|undergraduate)\b/i';
+    /** A work experience shortfall up to this many years counts as a near miss. */
+    public const EXPERIENCE_NEAR_MISS = 0.5;
 
     /**
-     * Rules left out of "X of Y requirements met": the first two are about the
-     * scholarship itself, and level is the same for every Qualora user (S1).
-     * They still count toward the status.
+     * Words in a scholarship's free-text level that name each degree. "Pascasarjana"
+     * and "postgraduate" cover both S2 and S3. Plain "graduate" is left out on
+     * purpose: "S1 graduates" describes the applicant, not the level.
      */
-    private const SCHOLARSHIP_RULES = ['is_active', 'deadline', 'level'];
+    private const LEVEL_PATTERNS = [
+        'S1' => '/\b(s1|d4|sarjana|bachelor\'?s?|undergraduate)\b/i',
+        'S2' => '/\b(s2|master\'?s?|magister|msc|mba|pascasarjana|postgraduate)\b/i',
+        'S3' => '/\b(s3|ph\.?\s?d|doctoral|doctorate|doktor(al)?|pascasarjana|postgraduate)\b/i',
+    ];
+
+    private const ANY_LEVEL = '/\b(all levels?|any levels?|semua jenjang)\b/i';
+
+    /**
+     * Rules left out of "X of Y requirements met" because they are about the
+     * scholarship itself, not the student. They still count toward the status.
+     */
+    private const SCHOLARSHIP_RULES = ['is_active', 'deadline'];
 
     public const ELIGIBLE = 'eligible';
 
@@ -50,10 +62,12 @@ class EligibilityService
         $checks = array_values(array_filter([
             $this->activeCheck($scholarship),
             $this->deadlineCheck($scholarship),
-            $this->levelCheck($scholarship),
+            $this->levelCheck($profile, $scholarship),
+            $this->degreeCompletedCheck($profile, $scholarship),
             $this->gpaCheck($profile, $scholarship),
-            $this->semesterCheck($profile, $scholarship),
             $this->ageCheck($profile, $scholarship),
+            $this->experienceCheck($profile, $scholarship),
+            $this->civilServantCheck($profile, $scholarship),
             $this->financialNeedCheck($profile, $scholarship),
             $this->majorCheck($profile, $scholarship),
             $this->campusCheck($profile, $scholarship),
@@ -160,21 +174,64 @@ class EligibilityService
     }
 
     /**
-     * Every Qualora user is an enrolled S1 student, so this compares the scholarship's
-     * stated level with S1. A level that does not mention S1 (or an equivalent) fails.
+     * Compares the scholarship's stated level (free text such as "S2", "S2/S3" or
+     * "Master's and PhD") with the degree the student wants. A level we cannot
+     * read is skipped; the student still sees it written on the scholarship page.
      */
-    private function levelCheck(Scholarship $s): ?array
+    private function levelCheck(?Profile $p, Scholarship $s): ?array
     {
         if ($this->blank($s->level)) {
             return null;
         }
 
         $level = trim($s->level);
-        $ok = (bool) preg_match(self::UNDERGRADUATE_LEVEL, $level);
+        $levels = preg_match(self::ANY_LEVEL, $level)
+            ? array_keys(self::LEVEL_PATTERNS)
+            : array_keys(array_filter(self::LEVEL_PATTERNS, fn (string $pattern) => (bool) preg_match($pattern, $level)));
 
-        return $this->makeCheck('level', __('Degree level'), $level, 'S1', $ok, $ok
-            ? __('Open to S1 students like you.')
-            : __('This scholarship is for :level students, and Qualora is for S1 students.', ['level' => $level]));
+        if ($levels === []) {
+            return null;
+        }
+
+        $label = __('Degree level');
+        $target = $p?->target_degree;
+
+        if ($this->blank($target) || ! isset(Profile::TARGET_DEGREES[$target])) {
+            return $this->unknown('level', $label, $level, __('Add the degree you want to study to check this rule.'));
+        }
+
+        $degree = __(Profile::TARGET_DEGREES[$target]);
+        $ok = in_array($target, $levels, true);
+
+        return $this->makeCheck('level', $label, $level, $degree, $ok, $ok
+            ? __('Open to :degree applicants like you.', ['degree' => $degree])
+            : __('This scholarship is for :level, and you are looking for :degree.', ['level' => $level, 'degree' => $degree]));
+    }
+
+    /**
+     * Some scholarships only accept people who have already finished their previous
+     * degree. An S1 student is a near miss: graduating is the one step left.
+     */
+    private function degreeCompletedCheck(?Profile $p, Scholarship $s): ?array
+    {
+        if ($this->requirement($s, 'requires_degree_completed') !== true) {
+            return null;
+        }
+
+        $label = __('Degree completed');
+        $requirement = __('Previous degree finished before applying');
+        $status = $p?->academic_status;
+
+        if ($this->blank($status) || ! isset(Profile::ACADEMIC_STATUSES[$status])) {
+            return $this->unknown('degree_completed', $label, $requirement, __('Add your academic status to check this rule.'));
+        }
+
+        $value = __(Profile::ACADEMIC_STATUSES[$status]);
+        $ok = $status !== 's1_student';
+
+        return $this->makeCheck('degree_completed', $label, $requirement, $value, $ok, $ok
+            ? __('You have finished your previous degree.')
+            : __('You are still in S1. Finish your degree first, then you can apply.'), ! $ok);
     }
 
     private function gpaCheck(?Profile $p, Scholarship $s): ?array
@@ -203,37 +260,12 @@ class EligibilityService
         $near = $gap <= self::GPA_NEAR_MISS + 1e-9;
         $detail = __('GPA :value, required :min.', ['value' => $value, 'min' => $minText]);
         if ($near) {
-            $detail .= ' '.__('Only :gap away. A slightly higher GPA next term could change this.', ['gap' => number_format($gap, 2)]);
+            $detail .= ' '.($p->academic_status === 's1_student'
+                ? __('Only :gap away. A slightly higher GPA next term could change this.', ['gap' => number_format($gap, 2)])
+                : __('Only :gap away.', ['gap' => number_format($gap, 2)]));
         }
 
         return $this->makeCheck('min_gpa', $label, $requirement, $value, false, $detail, $near);
-    }
-
-    private function semesterCheck(?Profile $p, Scholarship $s): ?array
-    {
-        $min = $this->requirement($s, 'min_semester');
-        $max = $this->requirement($s, 'max_semester');
-        if ($min === null && $max === null) {
-            return null;
-        }
-
-        $requirement = match (true) {
-            $min !== null && $max !== null && (int) $min === (int) $max => __('Semester :n', ['n' => $min]),
-            $min !== null && $max !== null => __('Semester :min to :max', ['min' => $min, 'max' => $max]),
-            $min !== null => __('Semester :min or later', ['min' => $min]),
-            default => __('Up to semester :max', ['max' => $max]),
-        };
-
-        if ($p?->semester === null) {
-            return $this->unknown('semester', __('Semester'), $requirement, __('Add your semester to check this rule.'));
-        }
-
-        $sem = (int) $p->semester;
-        $ok = ($min === null || $sem >= (int) $min) && ($max === null || $sem <= (int) $max);
-
-        return $this->makeCheck('semester', __('Semester'), $requirement, __('Semester :n', ['n' => $sem]), $ok, $ok
-            ? __('You are in semester :n, within the range.', ['n' => $sem])
-            : __('You are in semester :n, the range is: :range.', ['n' => $sem, 'range' => $requirement]));
     }
 
     private function ageCheck(?Profile $p, Scholarship $s): ?array
@@ -260,6 +292,57 @@ class EligibilityService
         return $this->makeCheck('age', __('Age'), $requirement, __(':n years', ['n' => $age]), $ok, $ok
             ? __('Age :n is within the limit.', ['n' => $age])
             : __('Age :n, the limit is: :limit.', ['n' => $age, 'limit' => $requirement]));
+    }
+
+    private function experienceCheck(?Profile $p, Scholarship $s): ?array
+    {
+        $min = $this->requirement($s, 'min_experience_years');
+        if ($min === null || (float) $min <= 0) {
+            return null;
+        }
+        $min = (float) $min;
+        $minText = $this->years($min);
+        $label = __('Work experience');
+        $requirement = __('At least :n years of work experience', ['n' => $minText]);
+
+        if ($p?->work_experience_years === null) {
+            return $this->unknown('experience', $label, $requirement, __('Add your years of work experience to check this rule.'));
+        }
+
+        $years = (float) $p->work_experience_years;
+        $value = __(':n years', ['n' => $this->years($years)]);
+
+        if ($years >= $min) {
+            return $this->makeCheck('experience', $label, $requirement, $value, true, __(':n years of work experience meets the minimum.', ['n' => $this->years($years)]));
+        }
+
+        $gap = round($min - $years, 1);
+        $near = $gap <= self::EXPERIENCE_NEAR_MISS + 1e-9;
+        $detail = __(':n years of work experience, required :min.', ['n' => $this->years($years), 'min' => $minText]);
+        if ($near) {
+            $detail .= ' '.__('Only :gap years to go. A few more months of work could change this.', ['gap' => $this->years($gap)]);
+        }
+
+        return $this->makeCheck('experience', $label, $requirement, $value, false, $detail, $near);
+    }
+
+    private function civilServantCheck(?Profile $p, Scholarship $s): ?array
+    {
+        if ($this->requirement($s, 'requires_civil_servant') !== true) {
+            return null;
+        }
+        $label = __('Civil servant (ASN)');
+        $requirement = __('For civil servants (ASN) only');
+
+        if ($p?->is_civil_servant === null) {
+            return $this->unknown('civil_servant', $label, $requirement, __('Add whether you are a civil servant (ASN) to check this rule.'));
+        }
+
+        $ok = $p->is_civil_servant === true;
+
+        return $this->makeCheck('civil_servant', $label, $requirement, $ok ? __('Yes') : __('No'), $ok, $ok
+            ? __('You are a civil servant, which this scholarship requires.')
+            : __('This scholarship is only for civil servants (ASN).'));
     }
 
     private function financialNeedCheck(?Profile $p, Scholarship $s): ?array
@@ -375,6 +458,12 @@ class EligibilityService
         }
 
         return $value === [] ? null : $value;
+    }
+
+    /** 2.0 -> "2", 1.5 -> "1.5". */
+    private function years(float $years): string
+    {
+        return rtrim(rtrim(number_format($years, 1, '.', ''), '0'), '.');
     }
 
     /** @return list<string> */

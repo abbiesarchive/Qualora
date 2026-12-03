@@ -23,7 +23,7 @@ class AiExplainTest extends TestCase
         return Scholarship::forceCreate([
             'name' => 'Test Scholarship '.uniqid(),
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'min_gpa' => 3.25,
             'scholarship_type' => 'full',
             'official_url' => 'https://example.org/apply',

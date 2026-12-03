@@ -127,7 +127,7 @@ class ScholarshipListTest extends TestCase
         $user = User::factory()->create();
         $row = [
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'scholarship_type' => 'full',
             'is_abroad' => false,
             'official_url' => 'https://example.org/apply',
@@ -278,7 +278,7 @@ class ScholarshipListTest extends TestCase
         return Scholarship::forceCreate($attributes + [
             'name' => 'Test Scholarship '.uniqid(),
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'scholarship_type' => 'full',
             'official_url' => 'https://example.org/apply',
             'last_verified' => today(),

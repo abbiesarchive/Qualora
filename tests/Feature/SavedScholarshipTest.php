@@ -104,7 +104,7 @@ class SavedScholarshipTest extends TestCase
         return Scholarship::forceCreate($attributes + [
             'name' => 'Test Scholarship '.uniqid(),
             'provider' => 'Test Foundation',
-            'level' => 'S1',
+            'level' => 'S2',
             'scholarship_type' => 'full',
             'official_url' => 'https://example.org/apply',
             'last_verified' => today(),

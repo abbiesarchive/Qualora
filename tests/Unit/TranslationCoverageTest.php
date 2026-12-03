@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Http\Controllers\UserExperienceController;
 use App\Http\Controllers\UserLanguageController;
+use App\Models\Profile;
 use App\Models\UserStudyPlan;
 use PHPUnit\Framework\TestCase;
 
@@ -65,6 +66,8 @@ class TranslationCoverageTest extends TestCase
             ...UserStudyPlan::FUNDING,
             ...UserLanguageController::LANGUAGES,
             ...UserExperienceController::EXPERIENCE_TYPES,
+            ...Profile::ACADEMIC_STATUSES,
+            ...Profile::TARGET_DEGREES,
             // Dashboard "not added yet" chips and seeded scholarship labels.
             'GPA', 'Semester', 'Major', 'Age', 'Campus', 'Nationality', 'Financial need',
             'Fully Funded', 'Partial', 'Full', 'Government', 'Private',
