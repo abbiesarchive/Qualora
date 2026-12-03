@@ -52,6 +52,17 @@
                 </div>
             </form>
         @else
+            @if (! empty($import['draft_ids']))
+                <div role="status" class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-cream px-4 py-3 text-sm text-ink">
+                    <p>These drafts came from the discovery tool. Saving marks the ticked ones as approved and the unticked ones as discarded.</p>
+                    <form method="POST" action="{{ route('admin.scholarships.import.discard') }}">
+                        @csrf @method('DELETE')
+                        <input type="hidden" name="keep" value="1">
+                        <button type="submit" class="font-semibold text-brand-700 hover:text-brand-900">Leave for later</button>
+                    </form>
+                </div>
+            @endif
+
             @if ($import['skipped'] > 0)
                 <div role="status" class="mt-5 rounded-xl bg-cream px-4 py-3 text-sm text-ink">
                     {{ $import['skipped'] }} item(s) from the AI were left out because they did not pass validation. Add them by hand if needed.

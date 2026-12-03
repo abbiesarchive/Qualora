@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\GeminiException;
+use App\Exceptions\NoScholarshipFoundException;
 use App\Models\UserStudyPlan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -143,7 +144,7 @@ TXT;
 
         if ($items === []) {
             if ($candidates === []) {
-                throw new GeminiException(__('We could not find a scholarship in that text. Check that you pasted the announcement and try again.'));
+                throw new NoScholarshipFoundException(__('We could not find a scholarship in that text. Check that you pasted the announcement and try again.'));
             }
 
             throw new GeminiException(__('The AI gave an unexpected answer. Please try again.'));

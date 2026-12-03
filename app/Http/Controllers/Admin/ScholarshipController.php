@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Scholarship;
+use App\Models\ScholarshipDraft;
 use App\Support\ScholarshipRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class ScholarshipController extends Controller
             'scholarships' => Scholarship::query()
                 ->orderByDesc('created_at')
                 ->paginate(15),
+            'pendingDrafts' => ScholarshipDraft::pending()->count(),
         ]);
     }
 

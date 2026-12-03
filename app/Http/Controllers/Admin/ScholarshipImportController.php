@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\PageFetchException;
 use App\Http\Controllers\Controller;
 use App\Models\Scholarship;
+use App\Models\ScholarshipDraft;
 use App\Services\PageTextFetcher;
 use App\Services\ScholarshipExtractionService;
 use App\Support\ScholarshipRules;
@@ -67,19 +68,25 @@ class ScholarshipImportController extends Controller
             }
 
             $seen[$key] = true;
-            $clean[] = $data;
+            $clean[$i] = $data;
         }
 
         if ($errors->isNotEmpty()) {
             return back()->withInput()->withErrors($errors);
         }
 
-        DB::transaction(fn () => array_map(fn (array $data) => Scholarship::create($data), $clean));
+        $import = $request->session()->get(self::SESSION_KEY, []);
+
+        DB::transaction(function () use ($clean, $import, $request): void {
+            $saved = array_map(fn (array $data) => Scholarship::create($data), $clean);
+            $this->closeDrafts($import, $request->user()->id, $saved);
+        });
 
         $request->session()->forget(self::SESSION_KEY);
 
+        // Drafts from the discovery tool go back to the drafts list, where more may wait.
         return redirect()
-            ->route('admin.scholarships.index')
+            ->route(empty($import['draft_ids']) ? 'admin.scholarships.index' : 'admin.drafts.index')
             ->with('status', count($clean).' scholarship(s) saved.');
     }
 
@@ -102,10 +109,42 @@ class ScholarshipImportController extends Controller
             ->with('import_notice', 'Page text loaded below. Read it, trim anything unrelated, then click Extract.');
     }
 
+    /**
+     * "Discard these drafts". For drafts from the discovery tool, ?keep=1 means
+     * "leave for later": they stay pending in the drafts list.
+     */
     public function discard(Request $request): RedirectResponse
     {
-        $request->session()->forget(self::SESSION_KEY);
+        $import = $request->session()->pull(self::SESSION_KEY, []);
+
+        if (! empty($import['draft_ids'])) {
+            if (! $request->boolean('keep')) {
+                $this->closeDrafts($import, $request->user()->id, []);
+            }
+
+            return redirect()->route('admin.drafts.index');
+        }
 
         return redirect()->route('admin.scholarships.import');
+    }
+
+    /**
+     * Mark discovery drafts as reviewed: the ones saved become approved (linked to
+     * their new scholarship), the rest of the batch is discarded. Drafts another
+     * admin already handled are left alone.
+     *
+     * @param  array<string, mixed>  $import  the review session
+     * @param  array<int, Scholarship>  $saved  row index => saved scholarship
+     */
+    private function closeDrafts(array $import, int $adminId, array $saved): void
+    {
+        foreach ($import['draft_ids'] ?? [] as $i => $draftId) {
+            ScholarshipDraft::pending()->whereKey($draftId)->update([
+                'status' => isset($saved[$i]) ? ScholarshipDraft::APPROVED : ScholarshipDraft::DISCARDED,
+                'scholarship_id' => isset($saved[$i]) ? $saved[$i]->id : null,
+                'reviewed_by' => $adminId,
+                'reviewed_at' => now(),
+            ]);
+        }
     }
 }
