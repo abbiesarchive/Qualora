@@ -99,14 +99,24 @@ class ScholarshipImportController extends Controller
         $url = $request->validate(['url' => ['required', 'url', 'max:2000']])['url'];
 
         try {
-            $text = $fetcher->fetch($url);
+            $page = $fetcher->fetchPage($url)['text'];
         } catch (PageFetchException $e) {
             return redirect()->route('admin.scholarships.import')->withInput()->with('import_error', $e->getMessage());
         }
 
+        // The "Source URL" line counts toward the limit too, or Extract would reject the text.
+        $full = "Source URL: $url\n\n$page";
+        $text = mb_substr($full, 0, ScholarshipExtractionService::SOURCE_MAX_CHARS);
+
+        $notice = 'Page text loaded below. Read it, trim anything unrelated, then click Extract.';
+        if (mb_strlen($full) > mb_strlen($text)) {
+            $notice .= ' This page is long, so only its first '.number_format(ScholarshipExtractionService::SOURCE_MAX_CHARS)
+                .' characters fit. If a requirement is missing, delete menu text at the top and paste the missing part.';
+        }
+
         return redirect()->route('admin.scholarships.import')
-            ->withInput(['text' => "Source URL: $url\n\n$text"])
-            ->with('import_notice', 'Page text loaded below. Read it, trim anything unrelated, then click Extract.');
+            ->withInput(['text' => $text])
+            ->with('import_notice', $notice);
     }
 
     /**

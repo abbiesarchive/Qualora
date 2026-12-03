@@ -23,7 +23,12 @@ class ScholarshipExtractionService
     /** Most scholarships we accept from one pasted text. */
     public const MAX_ITEMS = 10;
 
-    public const SOURCE_MAX_CHARS = 8000;
+    /**
+     * Longest announcement text we send. Official pages are mostly menus, so the
+     * requirements often start after 8,000 characters (e.g. Fulbright's master's
+     * page). 16,000 characters is about 4,000 tokens, well within Gemini's limits.
+     */
+    public const SOURCE_MAX_CHARS = 16000;
 
     private const SYSTEM = <<<'TXT'
 You read a scholarship announcement and copy its facts into a fixed JSON schema. One entry per distinct scholarship.

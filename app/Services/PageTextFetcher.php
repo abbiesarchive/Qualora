@@ -25,16 +25,6 @@ class PageTextFetcher
     private const MIN_TEXT_CHARS = 200;
 
     /**
-     * One page's readable text, cut to what the extraction box accepts.
-     *
-     * @throws PageFetchException
-     */
-    public function fetch(string $url): string
-    {
-        return mb_substr($this->fetchPage($url)['text'], 0, ScholarshipExtractionService::SOURCE_MAX_CHARS);
-    }
-
-    /**
      * One HTML page: where it ended up after redirects, its raw HTML (to read its
      * links) and its readable text.
      *

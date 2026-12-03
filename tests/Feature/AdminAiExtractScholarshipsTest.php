@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Scholarship;
 use App\Models\User;
+use App\Services\ScholarshipExtractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -235,6 +236,26 @@ class AdminAiExtractScholarshipsTest extends TestCase
         $this->assertStringContainsString('Source URL: http://93.184.216.34/beasiswa', session()->getOldInput('text'));
         $this->assertStringNotContainsString('Menu', session()->getOldInput('text'));
         Http::assertSentCount(1);
+    }
+
+    public function test_a_long_page_loads_up_to_the_limit_says_so_and_can_still_be_extracted(): void
+    {
+        $menu = str_repeat('<div>Menu item about us news alumni contact</div>', 600);   // ~23,000 characters of menus
+        $html = "<html><body>{$menu}<h2>General Requirements</h2><p>Have a minimum GPA of 3.0</p></body></html>";
+        Http::fake(['*' => Http::response($html, 200, ['Content-Type' => 'text/html'])]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.scholarships.import.fetch'), ['url' => 'http://93.184.216.34/long'])
+            ->assertSessionHas('import_notice', fn (string $notice) => str_contains($notice, 'only its first 16,000 characters fit'));
+
+        $text = session()->getOldInput('text');
+        $this->assertSame(ScholarshipExtractionService::SOURCE_MAX_CHARS, mb_strlen($text));
+        $this->assertStringStartsWith('Source URL: http://93.184.216.34/long', $text);
+
+        // The loaded text, Source URL line included, passes Extract's own length check.
+        Http::fake(['*' => Http::response($this->reply([$this->item()]))]);
+        $this->post(route('admin.ai.extract-scholarships'), ['text' => $text])->assertSessionHasNoErrors();
     }
 
     public function test_fetch_refuses_internal_addresses(): void
