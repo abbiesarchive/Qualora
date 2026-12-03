@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Scholarship;
 use App\Models\ScholarshipDraft;
 use App\Models\User;
+use App\Services\Discovery\DiscoveryService;
 use App\Services\Discovery\RobotsTxt;
 use App\Services\PageTextFetcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -286,5 +287,14 @@ class ScholarshipDiscoveryTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame(0, ScholarshipDraft::count());
+    }
+
+    public function test_names_that_differ_only_in_punctuation_or_a_bracketed_abbreviation_are_one_scholarship(): void
+    {
+        $key = fn (string $n) => DiscoveryService::nameKey($n);
+
+        $this->assertSame($key('Study Scholarships – Music'), $key('Study Scholarships - Music'));
+        $this->assertSame($key('Summer Courses for Graduates (HSK)'), $key('summer courses  for graduates'));
+        $this->assertNotSame($key('Study Scholarships - Music'), $key('Study Scholarships - Architecture'));
     }
 }

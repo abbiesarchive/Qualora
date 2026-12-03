@@ -117,7 +117,7 @@ class DiscoveryService
             }
 
             foreach ($items as $item) {
-                $key = mb_strtolower(trim($item['name']));
+                $key = self::nameKey($item['name']);
                 if (isset($found[$key])) {
                     $log("  Skipped \"{$item['name']}\": already in Qualora or in the drafts");
 
@@ -188,7 +188,18 @@ class DiscoveryService
         $names = Scholarship::query()->pluck('name')
             ->merge(ScholarshipDraft::pending()->get()->map(fn (ScholarshipDraft $d) => $d->data['name'] ?? null));
 
-        return $names->filter()->mapWithKeys(fn (string $n) => [mb_strtolower(trim($n)) => true])->all();
+        return $names->filter()->mapWithKeys(fn (string $n) => [self::nameKey($n) => true])->all();
+    }
+
+    /**
+     * Compare names by their letters and digits only, so "Study Scholarships – Music",
+     * "Study Scholarships - Music" and "Study Scholarships - Music (STM)" are one scholarship.
+     */
+    public static function nameKey(string $name): string
+    {
+        $name = preg_replace('/\([^)]*\)/u', ' ', mb_strtolower($name)) ?? $name;
+
+        return preg_replace('/[^\p{L}\p{N}]+/u', '', $name) ?? $name;
     }
 
     private function readRecently(string $url): bool
