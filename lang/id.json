@@ -532,5 +532,8 @@
     "Pick as many as you like, or none for no preference.": "Pilih sebanyak yang kamu mau, atau kosongkan jika tidak ada preferensi.",
     "Pick every place you would consider.": "Pilih semua tempat yang kamu pertimbangkan.",
     "Any country (your choice)": "Negara mana saja (pilihanmu)",
-    "You choose the country, so it can match :place.": "Kamu yang memilih negaranya, jadi bisa cocok dengan :place."
+    "You choose the country, so it can match :place.": "Kamu yang memilih negaranya, jadi bisa cocok dengan :place.",
+    "Language test": "Tes bahasa",
+    ":test or higher": ":test atau lebih tinggi",
+    "Any one of: :tests": "Salah satu dari: :tests"
 }

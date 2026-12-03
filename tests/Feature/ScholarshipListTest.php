@@ -236,7 +236,7 @@ class ScholarshipListTest extends TestCase
     {
         $user = User::factory()->create();
         $user->profile()->create(['major' => 'Informatika']);
-        $this->createScholarship(['name' => 'IELTS Grant', 'english_test_type' => 'IELTS', 'min_english_score' => 6.5]);
+        $this->createScholarship(['name' => 'IELTS Grant', 'language_tests' => [['test' => 'IELTS', 'min_score' => 6.5]]]);
 
         $this->actingAs($user)
             ->get(route('scholarships.index'))

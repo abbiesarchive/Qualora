@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Profile;
 use App\Models\Scholarship;
+use App\Support\LanguageTests;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -419,34 +420,53 @@ class EligibilityService
             : __(':nationality, accepted: :list.', ['nationality' => $p->nationality, 'list' => $requirement]));
     }
 
+    /**
+     * Passes when ANY accepted test is met. A test the student has not taken is
+     * unknown, never failed; only scores below every accepted minimum fail.
+     */
     private function englishCheck(?Profile $p, Scholarship $s): ?array
     {
-        $type = $s->english_test_type;
-        $min = $s->min_english_score;
-        if ($this->blank($type) || $min === null) {
+        $accepted = $s->languageTests();
+        if ($accepted === []) {
             return null;
         }
-        $min = (float) $min;
-        $minText = rtrim(rtrim(number_format($min, 1), '0'), '.');
-        $requirement = __(':type :score or higher', ['type' => $type, 'score' => $minText]);
 
-        // Only a score from the same test can be compared. Anything else is unknown.
-        $match = $p?->languages
-            ->first(fn ($lang) => ! $this->blank($lang->certificate_type)
-                && mb_strtolower(trim($lang->certificate_type)) === mb_strtolower(trim($type))
-                && is_numeric($lang->certificate_score));
+        $label = __('Language test');
+        $labels = array_map(fn (array $t) => LanguageTests::label($t['test'], $t['min_score']), $accepted);
+        $requirement = count($labels) === 1
+            ? __(':test or higher', ['test' => $labels[0]])
+            : __('Any one of: :tests', ['tests' => implode(', ', $labels)]);
 
-        if ($match === null) {
-            return $this->unknown('english', __('English test'), $requirement, __('Add your :type score to check this rule.', ['type' => $type]));
+        // The student's certificates for tests this scholarship accepts.
+        $taken = [];
+        foreach ($p?->languages ?? [] as $language) {
+            $test = LanguageTests::canonical($language->certificate_type);
+            $score = LanguageTests::score($language->certificate_score);
+            foreach ($accepted as $t) {
+                if ($test === $t['test'] && $score !== null) {
+                    $taken[] = ['test' => $test, 'score' => $score, 'min' => $t['min_score']];
+                }
+            }
         }
 
-        $score = (float) $match->certificate_score;
-        $ok = $score >= $min;
-        $yours = "{$type} {$match->certificate_score}";
+        if ($taken === []) {
+            $names = implode(' / ', array_column($accepted, 'test'));
 
-        return $this->makeCheck('english', __('English test'), $requirement, $yours, $ok, $ok
-            ? __(':yours meets the minimum.', ['yours' => $yours])
-            : __(':yours, required :min.', ['yours' => $yours, 'min' => $minText]));
+            return $this->unknown('english', $label, $requirement, __('Add your :type score to check this rule.', ['type' => $names]));
+        }
+
+        foreach ($taken as $t) {
+            if (LanguageTests::meets($t['test'], $t['score'], $t['min'])) {
+                $yours = LanguageTests::label($t['test'], $t['score']);
+
+                return $this->makeCheck('english', $label, $requirement, $yours, true, __(':yours meets the minimum.', ['yours' => $yours]));
+            }
+        }
+
+        $yours = implode(', ', array_map(fn (array $t) => LanguageTests::label($t['test'], $t['score']), $taken));
+        $needed = implode(', ', array_map(fn (array $t) => LanguageTests::label($t['test'], $t['min']), $taken));
+
+        return $this->makeCheck('english', $label, $requirement, $yours, false, __(':yours, required :min.', ['yours' => $yours, 'min' => $needed]));
     }
 
     /** Scholarship column first (what admins edit), then the detailed eligibility record. */

@@ -14,6 +14,8 @@ class ScholarshipRules
 {
     public const LIST_FIELDS = ['majors', 'allowed_nationalities', 'required_documents'];
 
+    public const MAX_LANGUAGE_TESTS = 6;
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -42,8 +44,10 @@ class ScholarshipRules
             'requires_civil_servant' => ['nullable', 'boolean'],
             'majors' => ['nullable', 'string'],
             'allowed_nationalities' => ['nullable', 'string'],
-            'english_test_type' => ['nullable', 'string', 'max:255'],
-            'min_english_score' => ['nullable', 'numeric', 'min:0', 'max:9999.9'],
+            // Any one of these tests is enough. A row with a test needs a minimum.
+            'language_tests' => ['nullable', 'array', 'max:'.self::MAX_LANGUAGE_TESTS],
+            'language_tests.*.test' => ['nullable', 'string', Rule::in(LanguageTests::names())],
+            'language_tests.*.min_score' => ['nullable', 'numeric', 'min:0', 'max:9999', 'required_with:language_tests.*.test'],
             'scholarship_type' => ['nullable', Rule::in(['full', 'partial'])],
             'study_field_categories' => ['nullable', 'array'],
             'study_field_categories.*' => ['string', Rule::in(UserStudyPlan::FIELDS)],
@@ -70,6 +74,7 @@ class ScholarshipRules
     {
         return [
             'study_countries.required_unless' => 'Pick at least one country, or tick "Any country".',
+            'language_tests.*.min_score.required_with' => 'Add the minimum score for this test.',
         ];
     }
 
@@ -95,6 +100,9 @@ class ScholarshipRules
             $items = array_values(array_unique(array_filter((array) ($validated[$field] ?? []), fn ($v) => is_string($v) && trim($v) !== '')));
             $validated[$field] = $items === [] ? null : $items;
         }
+
+        $tests = LanguageTests::clean($validated['language_tests'] ?? []);
+        $validated['language_tests'] = $tests === [] ? null : $tests;
 
         // "Any country" wins over a half-filled list; it is not a column itself.
         if (! empty($validated['any_country'])) {

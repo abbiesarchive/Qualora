@@ -121,14 +121,7 @@
                 <span class="mb-1 block text-sm font-medium">Allowed nationalities</span>
                 <textarea name="allowed_nationalities" rows="3" placeholder="One nationality per line (leave empty for any)" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">{{ old('allowed_nationalities', implode("\n", $scholarship->allowed_nationalities ?? [])) }}</textarea>
             </label>
-            <label>
-                <span class="mb-1 block text-sm font-medium">English test type</span>
-                <input name="english_test_type" maxlength="255" value="{{ old('english_test_type', $scholarship->english_test_type) }}" placeholder="e.g. IELTS or TOEFL" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
-            </label>
-            <label>
-                <span class="mb-1 block text-sm font-medium">Minimum English test score</span>
-                <input type="number" name="min_english_score" min="0" max="9999.9" step="0.1" value="{{ old('min_english_score', $scholarship->min_english_score) }}" class="w-full rounded-xl border-cream-dark focus:border-brand-500 focus:ring-brand-500">
-            </label>
+            <x-admin.language-tests :tests="old('language_tests', $scholarship->language_tests ?? [])" />
         </div>
     </section>
 

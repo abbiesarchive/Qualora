@@ -153,10 +153,12 @@
                                         <option value="full" @selected($type === 'full')>Full</option>
                                         <option value="partial" @selected($type === 'partial')>Partial</option>
                                     </select></label>
-                                <label><span class="{{ $label }}">English test</span>
-                                    <input name="items[{{ $i }}][english_test_type]" value="{{ $v('english_test_type') }}" maxlength="255" class="{{ $inputClass }}"></label>
-                                <label><span class="{{ $label }}">Minimum English score</span>
-                                    <input type="number" step="0.1" min="0" name="items[{{ $i }}][min_english_score]" value="{{ $v('min_english_score') }}" class="{{ $inputClass }}"></label>
+                                {{-- Drafts saved before tests became a list carry english_test_type / min_english_score. --}}
+                                <x-admin.language-tests
+                                    :prefix="'items['.$i.']'"
+                                    :tests="$v('language_tests') ?? ($v('english_test_type') ? [['test' => \App\Support\LanguageTests::canonical($v('english_test_type')), 'min_score' => $v('min_english_score')]] : [])"
+                                    :input-class="$inputClass"
+                                    :label-class="$label" />
                                 <label><span class="{{ $label }}">Majors (one per line, empty = any)</span>
                                     <textarea name="items[{{ $i }}][majors]" rows="4" class="{{ $inputClass }}">{{ $list($v('majors')) }}</textarea></label>
                                 <label><span class="{{ $label }}">Nationalities (one per line, empty = any)</span>

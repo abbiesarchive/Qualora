@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Observers\ScholarshipObserver;
+use App\Support\LanguageTests;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,7 +30,7 @@ class Scholarship extends Model
             'study_countries' => 'array',
             'study_field_categories' => 'array',
             'allowed_nationalities' => 'array',
-            'min_english_score' => 'decimal:1',
+            'language_tests' => 'array',
             'is_abroad' => 'boolean',
             'required_documents' => 'array',
             'open_date' => 'date',
@@ -97,6 +98,21 @@ class Scholarship extends Model
             : [];
 
         return $this->cleanList([...($this->study_field_categories ?? []), ...$fromRequirements]);
+    }
+
+    /**
+     * Language tests the scholarship accepts (any one is enough): its own list plus
+     * any loaded detailed language requirements.
+     *
+     * @return list<array{test: string, min_score: float}>
+     */
+    public function languageTests(): array
+    {
+        $fromRequirements = $this->relationLoaded('languageRequirements')
+            ? $this->languageRequirements->map(fn ($r) => ['test' => $r->certificate_type, 'min_score' => $r->minimum_score])->all()
+            : [];
+
+        return LanguageTests::clean([...($this->language_tests ?? []), ...$fromRequirements]);
     }
 
     /** @return list<string> */

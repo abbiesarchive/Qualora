@@ -37,8 +37,7 @@
                     'Financial need required' => $scholarship->requires_financial_need === null ? null : ($scholarship->requires_financial_need ? 'Yes' : 'No'),
                     'Where it can be used' => $scholarship->anyCountry() ? 'Any country (student chooses)' : implode(', ', $scholarship->countries()),
                     'Fields of study' => $scholarship->fields() === [] ? 'Open to all fields' : implode(', ', $scholarship->fields()),
-                    'English test' => $scholarship->english_test_type,
-                    'Minimum English score' => $scholarship->min_english_score,
+                    'Language tests (any one)' => implode(', ', array_map(fn ($t) => \App\Support\LanguageTests::label($t['test'], $t['min_score']), $scholarship->languageTests())),
                     'Allowed nationalities' => $scholarship->allowed_nationalities ? implode(', ', $scholarship->allowed_nationalities) : null,
                     'Last verified' => $scholarship->last_verified?->format('j M Y'),
                 ] as $label => $value)

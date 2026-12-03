@@ -212,6 +212,32 @@ class AdminScholarshipTest extends TestCase
             ->assertSessionHasErrors(['study_countries' => 'Pick at least one country, or tick "Any country".']);
     }
 
+    public function test_admin_saves_several_accepted_language_tests_and_each_needs_a_minimum(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $this->actingAs($admin);
+
+        $this->post(route('admin.scholarships.store'), $this->validScholarship([
+            'name' => 'Test Score Grant',
+            'language_tests' => [
+                ['test' => 'IELTS', 'min_score' => '6.5'],
+                ['test' => 'TOEFL iBT', 'min_score' => '80'],
+                ['test' => '', 'min_score' => ''],
+            ],
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            [['test' => 'IELTS', 'min_score' => 6.5], ['test' => 'TOEFL iBT', 'min_score' => 80]],
+            Scholarship::where('name', 'Test Score Grant')->sole()->language_tests,
+        );
+
+        $this->post(route('admin.scholarships.store'), $this->validScholarship([
+            'name' => 'Missing Score Grant',
+            'language_tests' => [['test' => 'IELTS', 'min_score' => '']],
+        ]))->assertSessionHasErrors(['language_tests.0.min_score' => 'Add the minimum score for this test.']);
+    }
+
     private function validScholarship(array $overrides = []): array
     {
         return array_replace([

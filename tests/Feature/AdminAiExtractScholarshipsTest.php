@@ -78,6 +78,23 @@ class AdminAiExtractScholarshipsTest extends TestCase
         $this->assertSame(0, Scholarship::count(), 'AI output must never be saved without review');
     }
 
+    public function test_ai_language_tests_are_cleaned_and_shown_for_review(): void
+    {
+        Http::fake(['*' => Http::response($this->reply([$this->item(['language_tests' => [
+            ['test' => 'IELTS Academic', 'min_score' => 6.5],
+            ['test' => 'Cambridge Advanced', 'min_score' => 180],
+            ['test' => 'TOEFL IBT', 'min_score' => 80],
+        ]])]))]);
+
+        $this->actingAs($this->admin())->post(route('admin.ai.extract-scholarships'), ['text' => self::TEXT]);
+
+        $this->assertSame(
+            [['test' => 'IELTS', 'min_score' => 6.5], ['test' => 'TOEFL iBT', 'min_score' => 80.0]],
+            session('admin_import.items.0.language_tests'),
+        );
+        $this->get(route('admin.scholarships.import'))->assertSee('Language tests accepted');
+    }
+
     public function test_review_page_shows_source_text_and_drafts(): void
     {
         Http::fake(['*' => Http::response($this->reply([$this->item()]))]);
