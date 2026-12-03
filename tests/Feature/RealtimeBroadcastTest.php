@@ -178,6 +178,7 @@ class RealtimeBroadcastTest extends TestCase
             'name' => 'Live Grant',
             'provider' => 'Example Foundation',
             'scholarship_type' => 'full',
+            'study_country' => 'Indonesia',
             'is_abroad' => '0',
             'official_url' => 'https://example.org/apply',
             'last_verified' => today()->toDateString(),
