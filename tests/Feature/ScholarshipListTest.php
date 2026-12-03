@@ -212,7 +212,7 @@ class ScholarshipListTest extends TestCase
             ->assertSee('https://example.org/apply', false);
     }
 
-    public function test_best_match_puts_eligible_and_preferred_scholarships_first(): void
+    public function test_best_match_orders_by_match_percentage_then_eligibility(): void
     {
         $user = User::factory()->create();
         $profile = $user->profile()->create(['gpa' => 3.5]);
@@ -225,10 +225,15 @@ class ScholarshipListTest extends TestCase
         $this->actingAs($user)
             ->get(route('scholarships.index'))
             ->assertOk()
-            ->assertSeeInOrder(['Home Grant', 'Abroad Grant', 'Gap Grant'])
+            // Home and Gap (any country) both fit 100%; Home is eligible so it leads. Abroad fits 0%.
+            ->assertSeeInOrder(['Home Grant', 'Gap Grant', 'Abroad Grant'])
             ->assertSee('You may be eligible')
             ->assertSee('Not a match yet')
             ->assertSee('with your preferences')
+            ->assertSee('100% match')                 // Home Grant: in Indonesia, as preferred
+            ->assertSee('0% match')                   // Abroad Grant
+            ->assertDontSee('conic-gradient', false)  // the big ring is gone
+            ->assertSee('Best match: highest match with your preferences first.')
             ->assertSee('GPA 3.50, required 3.90.');
     }
 

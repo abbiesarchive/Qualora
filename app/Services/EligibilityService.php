@@ -101,10 +101,10 @@ class EligibilityService
     /**
      * Check every scholarship and order the results.
      *
-     * "best" (default): eligible, then almost, then not eligible. Inside a group,
-     * the best fit with the student's preferences comes first, then the larger
-     * share of requirements met, then the nearest deadline. Preferences never move
-     * a scholarship into another group.
+     * "best" (default): highest preference match % first (the pill on each card).
+     * Ties go to eligible, then almost, then not eligible; then the larger share of
+     * requirements met; then the nearest deadline. With no preferences set, the
+     * eligibility order leads. Preferences never change a scholarship's status.
      * "deadline": nearest deadline first. "name": A to Z.
      *
      * @param  iterable<Scholarship>  $scholarships
@@ -130,7 +130,7 @@ class EligibilityService
             ->sortBy(match ($sort) {
                 'deadline' => [$byDeadline, $byName],
                 'name' => [$byName],
-                default => [$byStatus, $byPreference, $byShareMet, $byDeadline, $byName],
+                default => [$byPreference, $byStatus, $byShareMet, $byDeadline, $byName],
             })
             ->values();
     }

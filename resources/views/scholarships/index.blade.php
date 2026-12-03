@@ -93,7 +93,7 @@
             <div class="space-y-4">
                 <label class="block">
                     <span class="block text-sm font-medium text-ink mb-1">{{ __('Scholarship type') }}</span>
-                    <select name="type" class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500">
+                    <select name="type" x-data @change="$el.form.requestSubmit()" class="w-full rounded-xl border-cream-dark bg-white text-ink focus:border-brand-500 focus:ring-brand-500">
                         <option value="">{{ __('All types') }}</option>
                         <option value="full" @selected(($filters['type'] ?? '') === 'full')>{{ __('Full') }}</option>
                         <option value="partial" @selected(($filters['type'] ?? '') === 'partial')>{{ __('Partial') }}</option>
@@ -105,6 +105,7 @@
                         countries: @js($countries),
                         selectedCountries: @js($selectedCountries),
                         countrySearch: '',
+                        apply() { this.$nextTick(() => document.getElementById('scholarship-filter-form').requestSubmit()); },
                         get matchingCountries() {
                             const query = this.countrySearch.trim().toLowerCase();
 
@@ -124,7 +125,7 @@
                                         type="button"
                                         class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-aura-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
                                         aria-label="{{ __('Remove country filter') }}"
-                                        @click="selectedCountries = selectedCountries.filter((country) => country !== selectedCountry)"
+                                        @click="selectedCountries = selectedCountries.filter((country) => country !== selectedCountry); apply()"
                                     >&times;</button>
                                 </span>
                             </template>
@@ -139,6 +140,7 @@
                                 aria-controls="country-options"
                                 :aria-expanded="countrySearch.trim().length > 0"
                                 @keydown.escape="countrySearch = ''"
+                                @keydown.enter.prevent="if (matchingCountries.length) { selectedCountries.push(matchingCountries[0]); countrySearch = ''; apply() }"
                             >
                             <template x-for="countryValue in selectedCountries" :key="`input-${countryValue}`">
                                 <input type="hidden" name="countries[]" :value="countryValue">
@@ -156,7 +158,7 @@
                                     role="option"
                                     class="block w-full px-3 py-2 text-left text-sm text-ink hover:bg-aura-50 focus:bg-aura-50 focus:outline-none"
                                     x-text="countryOption"
-                                    @click="selectedCountries.push(countryOption); countrySearch = ''; $nextTick(() => document.getElementById('country-search')?.focus())"
+                                    @click="selectedCountries.push(countryOption); countrySearch = ''; apply()"
                                 ></button>
                             </template>
                             <p x-show="matchingCountries.length === 0" class="px-3 py-2 text-sm text-ink-soft">
@@ -167,10 +169,13 @@
                 </div>
             </div>
 
-            <div class="mt-4 flex flex-wrap items-center gap-3">
-                <button type="submit" class="inline-flex items-center justify-center rounded-full bg-aura-gradient px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                    {{ __('Apply filters') }}
-                </button>
+            <p class="mt-3 text-xs text-ink-soft">{{ __('Filters apply as soon as you change them.') }}</p>
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+                <noscript>
+                    <button type="submit" class="inline-flex items-center justify-center rounded-full bg-aura-gradient px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                        {{ __('Apply filters') }}
+                    </button>
+                </noscript>
                 @if (! empty($filters['search']) || ! empty($filters['type']) || ! empty($selectedCountries) || ! empty($filters['location']))
                     <a href="{{ route('scholarships.index', ($filters['view'] ?? 'all') === 'saved' ? ['view' => 'saved'] : []) }}" class="text-sm font-semibold text-brand-700 hover:text-brand-900">{{ __('Clear filters') }}</a>
                 @endif
@@ -178,11 +183,12 @@
         </form>
 
         <div>
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <p class="text-sm text-ink-soft">
+            {{-- Count on the left, sort fixed on the right; the explanation sits on its own line so the sort never moves. --}}
+            <div class="mb-1 flex items-center justify-between gap-3">
+                <p class="min-w-0 text-sm text-ink-soft">
                     {{ trans_choice('{1} :count scholarship found|[0,*] :count scholarships found', $results->total()) }}
                 </p>
-                <label class="flex items-center gap-2 text-sm">
+                <label class="flex shrink-0 items-center gap-2 text-sm">
                     <span class="font-medium text-ink">{{ __('Sort by') }}</span>
                     <select name="sort" form="scholarship-filter-form" x-data @change="$el.form.submit()"
                         class="rounded-xl border-cream-dark bg-white py-1.5 text-sm text-ink focus:border-brand-500 focus:ring-brand-500">
@@ -192,6 +198,11 @@
                     </select>
                 </label>
             </div>
+            <p class="mb-4 min-h-[1rem] text-xs text-ink-soft">
+                @if ($sort === 'best' && $hasPreferences)
+                    {{ __('Best match: highest match with your preferences first.') }}
+                @endif
+            </p>
 
             @if (! $hasProfile)
                 <p class="mb-4 rounded-2xl bg-aura-100 px-4 py-3 text-sm text-aura-700">
@@ -211,32 +222,8 @@
                         $scholarship = $item['scholarship'];
                         $days = $scholarship->days_until_deadline;
                         $urgent = $days !== null && $days <= 7;
-                        $percent = $item['preference']['percent'];
-                        // Ring colour: strong fits use the brand coral, medium the aura purple.
-                        $ringColor = match (true) {
-                            $percent === null => '#F3EADD',
-                            $percent >= 67 => '#E8745F',
-                            $percent >= 34 => '#8F77CC',
-                            default => '#B9A6E3',
-                        };
                     @endphp
                     <article class="flex gap-4 rounded-3xl bg-white p-5 ring-1 ring-cream-dark shadow-sm transition hover:shadow-md sm:gap-5 sm:p-6">
-                        {{-- Preference match ring: the first thing to scan down the ranked list --}}
-                        @if ($hasProfile)
-                            <div class="flex w-16 shrink-0 flex-col items-center pt-0.5 sm:w-20"
-                                title="{{ $percent !== null ? __('Fits :percent% of your preferences', ['percent' => $percent]) : __('Set your preferences') }}">
-                                <div class="grid h-16 w-16 place-items-center rounded-full sm:h-20 sm:w-20"
-                                    style="background: conic-gradient({{ $ringColor }} {{ ($percent ?? 0) * 3.6 }}deg, #F3EADD 0deg)">
-                                    <div class="grid h-12 w-12 place-items-center rounded-full bg-white sm:h-[3.75rem] sm:w-[3.75rem]">
-                                        <span class="font-display text-base font-bold text-ink sm:text-lg">{{ $percent !== null ? $percent.'%' : '–' }}</span>
-                                    </div>
-                                </div>
-                                <span class="mt-1.5 text-center text-[11px] font-medium leading-tight text-ink-soft">
-                                    {{ __('match') }}<span class="sr-only"> {{ __('with your preferences') }}</span>
-                                </span>
-                            </div>
-                        @endif
-
                         <div class="min-w-0 flex-1">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
@@ -258,7 +245,7 @@
                                 </div>
                             </div>
 
-                            {{-- Eligibility (from EligibilityService), kept separate from the preference ring on purpose. --}}
+                            {{-- Eligibility (from EligibilityService) and the preference-fit pill. --}}
                             @if ($hasProfile)
                                 <x-scholarship-match :scholarship="$scholarship" :result="$item['result']" :preference="$item['preference']" />
                             @endif

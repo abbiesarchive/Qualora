@@ -535,5 +535,8 @@
     "You choose the country, so it can match :place.": "Kamu yang memilih negaranya, jadi bisa cocok dengan :place.",
     "Language test": "Tes bahasa",
     ":test or higher": ":test atau lebih tinggi",
-    "Any one of: :tests": "Salah satu dari: :tests"
+    "Any one of: :tests": "Salah satu dari: :tests",
+    ":percent% match": "cocok :percent%",
+    "Filters apply as soon as you change them.": "Filter langsung diterapkan saat kamu mengubahnya.",
+    "Best match: highest match with your preferences first.": "Paling cocok: kecocokan tertinggi dengan preferensimu tampil lebih dulu."
 }
