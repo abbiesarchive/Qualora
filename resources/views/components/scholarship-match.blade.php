@@ -24,11 +24,25 @@
         default => [__('Not a match yet'), 'bg-clay-100 text-clay-800', 'bg-clay-600'],
     };
 
+    // Preference fit as a small highlighted pill: strong fits stand out, weak ones stay quiet.
+    $pillClass = match (true) {
+        $percent === null => null,
+        $percent >= 67 => 'bg-aura-gradient text-white shadow-sm',
+        $percent >= 34 => 'bg-aura-100 text-aura-800 ring-1 ring-aura-200',
+        default => 'bg-cream-dark text-ink-soft',
+    };
 @endphp
 
 <div class="mt-3" x-data="{ open: false }" data-match-status="{{ $result['status'] }}">
-    {{-- Eligibility at a glance + toggle. The preference % is shown in the ring beside this. --}}
+    {{-- Preference fit + eligibility at a glance + toggle --}}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        @if ($pillClass)
+            <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold {{ $pillClass }}"
+                title="{{ __('Fits :percent% of your preferences', ['percent' => $percent]) }}">
+                <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.5l2.2 5.3 5.8.5-4.4 3.8 1.3 5.6L10 13.8l-4.9 2.9 1.3-5.6L2 7.3l5.8-.5z"/></svg>
+                {{ __(':percent% match', ['percent' => $percent]) }}<span class="sr-only"> {{ __('with your preferences') }}</span>
+            </span>
+        @endif
         <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}">
             <span class="h-1.5 w-1.5 rounded-full {{ $dotClass }}" aria-hidden="true"></span>
             {{ $statusText }}

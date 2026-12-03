@@ -73,6 +73,7 @@ class ScholarshipRules
     public static function messages(): array
     {
         return [
+            'name.unique' => 'A scholarship with this name is already saved for this year. Edit that one instead, untick this row, or change the year for a new intake.',
             'study_countries.required_unless' => 'Pick at least one country, or tick "Any country".',
             'language_tests.*.min_score.required_with' => 'Add the minimum score for this test.',
         ];

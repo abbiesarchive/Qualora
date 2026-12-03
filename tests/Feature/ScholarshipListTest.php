@@ -229,6 +229,10 @@ class ScholarshipListTest extends TestCase
             ->assertSee('You may be eligible')
             ->assertSee('Not a match yet')
             ->assertSee('with your preferences')
+            ->assertSee('100% match')                 // Home Grant: in Indonesia, as preferred
+            ->assertSee('0% match')                   // Abroad Grant
+            ->assertDontSee('conic-gradient', false)  // the big ring is gone
+            ->assertSee('Best match: scholarships you may be eligible for come first')
             ->assertSee('GPA 3.50, required 3.90.');
     }
 

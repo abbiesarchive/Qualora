@@ -105,7 +105,7 @@ class AdminScholarshipTest extends TestCase
 
         $this->from(route('admin.scholarships.create'))
             ->post(route('admin.scholarships.store'), $this->validScholarship(['name' => 'Existing Grant']))
-            ->assertSessionHasErrors('name');
+            ->assertSessionHasErrors(['name' => 'A scholarship with this name is already saved for this year. Edit that one instead, untick this row, or change the year for a new intake.']);
     }
 
     public function test_admin_can_set_match_fields(): void
