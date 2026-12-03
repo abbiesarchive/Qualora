@@ -491,7 +491,7 @@ class EligibilityServiceTest extends TestCase
         $this->assertFalse($this->rule($result, 'age')['passed']);
     }
 
-    public function test_rank_orders_by_status_then_location_preference_then_deadline(): void
+    public function test_rank_orders_by_preference_match_then_status_then_deadline(): void
     {
         $profile = $this->profile(['gpa' => 3.5]);
         $plan = new UserStudyPlan(['preferred_countries' => ['Europe']]);
@@ -503,6 +503,8 @@ class EligibilityServiceTest extends TestCase
 
         $ranked = $this->service->rank($profile, [$notEligible, $laterHome, $abroad]);
 
-        $this->assertSame(['A-abroad', 'B-home', 'C'], $ranked->pluck('scholarship.name')->all());
+        // A and C both fit the Europe preference (C is "any country"); A wins the tie by
+        // being eligible. B is eligible but in Indonesia, so its 0% match puts it last.
+        $this->assertSame(['A-abroad', 'C', 'B-home'], $ranked->pluck('scholarship.name')->all());
     }
 }

@@ -183,16 +183,12 @@
         </form>
 
         <div>
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <p class="text-sm text-ink-soft">
-                        {{ trans_choice('{1} :count scholarship found|[0,*] :count scholarships found', $results->total()) }}
-                    </p>
-                    @if ($sort === 'best' && $hasProfile)
-                        <p class="mt-0.5 text-xs text-ink-soft">{{ __('Best match: scholarships you may be eligible for come first, then the closest fit to your preferences.') }}</p>
-                    @endif
-                </div>
-                <label class="flex items-center gap-2 text-sm">
+            {{-- Count on the left, sort fixed on the right; the explanation sits on its own line so the sort never moves. --}}
+            <div class="mb-1 flex items-center justify-between gap-3">
+                <p class="min-w-0 text-sm text-ink-soft">
+                    {{ trans_choice('{1} :count scholarship found|[0,*] :count scholarships found', $results->total()) }}
+                </p>
+                <label class="flex shrink-0 items-center gap-2 text-sm">
                     <span class="font-medium text-ink">{{ __('Sort by') }}</span>
                     <select name="sort" form="scholarship-filter-form" x-data @change="$el.form.submit()"
                         class="rounded-xl border-cream-dark bg-white py-1.5 text-sm text-ink focus:border-brand-500 focus:ring-brand-500">
@@ -202,6 +198,11 @@
                     </select>
                 </label>
             </div>
+            <p class="mb-4 min-h-[1rem] text-xs text-ink-soft">
+                @if ($sort === 'best' && $hasPreferences)
+                    {{ __('Best match: highest match with your preferences first.') }}
+                @endif
+            </p>
 
             @if (! $hasProfile)
                 <p class="mb-4 rounded-2xl bg-aura-100 px-4 py-3 text-sm text-aura-700">

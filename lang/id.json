@@ -538,5 +538,5 @@
     "Any one of: :tests": "Salah satu dari: :tests",
     ":percent% match": "cocok :percent%",
     "Filters apply as soon as you change them.": "Filter langsung diterapkan saat kamu mengubahnya.",
-    "Best match: scholarships you may be eligible for come first, then the closest fit to your preferences.": "Paling cocok: beasiswa yang mungkin bisa kamu ikuti tampil lebih dulu, lalu yang paling sesuai dengan preferensimu."
+    "Best match: highest match with your preferences first.": "Paling cocok: kecocokan tertinggi dengan preferensimu tampil lebih dulu."
 }
