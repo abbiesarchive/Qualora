@@ -40,7 +40,7 @@ class AdminAiExtractScholarshipsTest extends TestCase
             'min_gpa' => 3.25, 'min_semester' => null, 'max_semester' => null, 'max_age' => null,
             'requires_financial_need' => null, 'majors' => [], 'allowed_nationalities' => [],
             'english_test_type' => null, 'min_english_score' => null, 'scholarship_type' => null,
-            'is_abroad' => null, 'other_requirements' => null, 'required_documents' => ['KTP'],
+            'study_country' => null, 'other_requirements' => null, 'required_documents' => ['KTP'],
             'contact_info' => null,
             'benefits' => null, 'open_date' => null, 'deadline' => '2026-12-31', 'official_url' => null, 'year' => 2026,
         ];
@@ -50,7 +50,7 @@ class AdminAiExtractScholarshipsTest extends TestCase
     {
         return $overrides + [
             'include' => '1', 'name' => 'Beasiswa Unggulan', 'provider' => 'Example Foundation', 'year' => 2026,
-            'is_abroad' => '0', 'is_active' => '1', 'min_gpa' => '3.25', 'required_documents' => 'KTP, CV',
+            'study_country' => 'Indonesia', 'is_active' => '1', 'min_gpa' => '3.25', 'required_documents' => 'KTP, CV',
             'official_url' => 'https://example.org/beasiswa', 'last_verified' => '2026-11-20',
         ];
     }
@@ -87,6 +87,8 @@ class AdminAiExtractScholarshipsTest extends TestCase
         $this->get(route('admin.scholarships.import'))
             ->assertOk()
             ->assertSee('Example Foundation')
+            ->assertSee('Scholarship location')
+            ->assertSee('Japan')
             ->assertSee('Source text')
             ->assertSee('Beasiswa Unggulan 2026 offered by');
     }
@@ -164,6 +166,7 @@ class AdminAiExtractScholarshipsTest extends TestCase
         $saved = Scholarship::sole();
         $this->assertSame('Beasiswa Unggulan', $saved->name);
         $this->assertSame(['KTP', 'CV'], $saved->required_documents);
+        $this->assertFalse($saved->is_abroad);
     }
 
     public function test_students_cannot_save_import(): void

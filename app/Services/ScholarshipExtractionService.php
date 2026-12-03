@@ -34,9 +34,8 @@ Return only JSON matching the schema. If a value is not stated, use null (or an 
 - majors / allowed_nationalities: only if restricted; use an empty list when open to any.
 - english_test_type: the test name as written (e.g. "IELTS", "TOEFL iBT"). min_english_score: its number only.
 - scholarship_type: "full" only if the text says it covers tuition and living or is fully funded; "partial" if it says partial; otherwise null.
-- is_abroad: true only if the study takes place outside Indonesia; otherwise null.
 - study_field_category: only if the scholarship is limited to one broad field; choose from the allowed values. If open to all fields or unclear, null.
-- study_country: the country where the study takes place, only if stated.
+- study_country: the country where the study takes place, only if stated. Use the exact country name from the admin country list.
 - other_requirements: any rule that fits no other field, quoted or closely paraphrased. Never add rules not in the text.
 - required_documents: the documents applicants must submit, as short names.
 - benefits: what the scholarship gives, as written.
@@ -86,7 +85,6 @@ TXT;
             'english_test_type' => $nullable('string'),
             'min_english_score' => $nullable('number'),
             'scholarship_type' => ['type' => ['string', 'null'], 'enum' => ['full', 'partial', null]],
-            'is_abroad' => $nullable('boolean'),
             'study_field_category' => ['type' => ['string', 'null'], 'enum' => [...UserStudyPlan::FIELDS, null]],
             'study_country' => $nullable('string'),
             'other_requirements' => $nullable('string'),
@@ -179,9 +177,8 @@ TXT;
             'english_test_type' => ['nullable', 'string', 'max:255'],
             'min_english_score' => ['nullable', 'numeric', 'min:0', 'max:9999'],
             'scholarship_type' => ['nullable', Rule::in(['full', 'partial'])],
-            'is_abroad' => ['nullable', 'boolean'],
             'study_field_category' => ['nullable', Rule::in(UserStudyPlan::FIELDS)],
-            'study_country' => ['nullable', 'string', 'max:255'],
+            'study_country' => ['nullable', 'string', Rule::in(config('countries'))],
             'other_requirements' => ['nullable', 'string', 'max:5000'],
             'required_documents' => ['array', 'max:50'],
             'required_documents.*' => ['string', 'max:255'],

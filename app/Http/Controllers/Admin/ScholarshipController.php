@@ -24,13 +24,14 @@ class ScholarshipController extends Controller
     {
         return view('admin.scholarships.create', [
             'scholarship' => new Scholarship,
+            'countries' => config('countries'),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate(ScholarshipRules::rules($request->input('year')));
-        $validated = ScholarshipRules::normalizeListFields($validated);
+        $validated = ScholarshipRules::normalizeForStorage($validated);
 
         $scholarship = Scholarship::create($validated);
 
@@ -46,13 +47,16 @@ class ScholarshipController extends Controller
 
     public function edit(Scholarship $scholarship): View
     {
-        return view('admin.scholarships.edit', compact('scholarship'));
+        return view('admin.scholarships.edit', [
+            'scholarship' => $scholarship,
+            'countries' => config('countries'),
+        ]);
     }
 
     public function update(Request $request, Scholarship $scholarship): RedirectResponse
     {
         $validated = $request->validate(ScholarshipRules::rules($request->input('year'), $scholarship->id));
-        $validated = ScholarshipRules::normalizeListFields($validated);
+        $validated = ScholarshipRules::normalizeForStorage($validated);
 
         $scholarship->update($validated);
 

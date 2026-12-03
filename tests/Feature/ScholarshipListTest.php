@@ -93,6 +93,26 @@ class ScholarshipListTest extends TestCase
             ->assertSee('Indonesia');
     }
 
+    public function test_user_can_filter_scholarships_by_the_scholarship_country(): void
+    {
+        $user = User::factory()->create();
+        $japan = $this->createScholarship([
+            'name' => 'Japan Grant',
+            'study_country' => 'Japan',
+        ]);
+        $this->createScholarship([
+            'name' => 'Indonesia Grant',
+            'study_country' => 'Indonesia',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('scholarships.index', ['countries' => ['Japan']]))
+            ->assertOk()
+            ->assertSee($japan->name)
+            ->assertSee('Country: Japan')
+            ->assertDontSee('Indonesia Grant');
+    }
+
     public function test_country_picker_lists_countries_without_scholarship_location_data(): void
     {
         $this->actingAs(User::factory()->create())
@@ -159,12 +179,16 @@ class ScholarshipListTest extends TestCase
     public function test_user_can_view_scholarship_detail(): void
     {
         $user = User::factory()->create();
-        $scholarship = $this->createScholarship(['name' => 'Merit Award']);
+        $scholarship = $this->createScholarship([
+            'name' => 'Merit Award',
+            'study_country' => 'Indonesia',
+        ]);
 
         $this->actingAs($user)
             ->get(route('scholarships.show', $scholarship))
             ->assertOk()
             ->assertSee('Merit Award')
+            ->assertSee('Country: Indonesia')
             ->assertSee('Back to scholarship list')
             ->assertSee('How your profile matches')
             ->assertSee('Application Document Checklist')

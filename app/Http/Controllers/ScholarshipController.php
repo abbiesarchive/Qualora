@@ -37,6 +37,12 @@ class ScholarshipController extends Controller
 
         $countries = array_values(array_unique(array_merge(
             config('countries', []),
+            Scholarship::query()
+                ->whereNotNull('study_country')
+                ->where('study_country', '!=', '')
+                ->distinct()
+                ->pluck('study_country')
+                ->all(),
             ScholarshipStudyRequirement::query()
                 ->whereNotNull('study_country')
                 ->where('study_country', '!=', '')
@@ -80,7 +86,10 @@ class ScholarshipController extends Controller
                 $query->where('scholarship_category', $category);
             })
             ->when($selectedCountries !== [], function ($query) use ($selectedCountries) {
-                $query->whereHas('studyRequirements', fn ($query) => $query->whereIn('study_country', $selectedCountries));
+                $query->where(function ($query) use ($selectedCountries) {
+                    $query->whereIn('study_country', $selectedCountries)
+                        ->orWhereHas('studyRequirements', fn ($query) => $query->whereIn('study_country', $selectedCountries));
+                });
             })
             ->when($filters['location'] ?? null, function ($query, string $location) {
                 $query->where('is_abroad', $location === 'abroad');
