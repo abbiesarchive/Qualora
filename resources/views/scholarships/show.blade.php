@@ -28,7 +28,7 @@
 
         {{-- MAIN HERO CARD (SEPERTI SKETSA GAMBAR) --}}
         {{-- Wide screens: title on the left, deadline + actions panel on the right (lines up with the columns below). --}}
-        <article class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
+        <article class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
             <div class="min-w-0">
             {{-- 1. Top Badges (Left) & Bookmark (Right) --}}
             <div class="flex items-center justify-between gap-3">
