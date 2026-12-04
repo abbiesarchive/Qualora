@@ -41,7 +41,8 @@ class RealtimeBroadcaster
 
     public function savedScholarshipsChanged(User $user): void
     {
-        $this->queue(self::userTopic($user), 'saved_changed', []);
+        // Supabase rejects an empty payload: PHP sends [] as a JSON list, and it needs an object.
+        $this->queue(self::userTopic($user), 'saved_changed', ['changed' => true]);
     }
 
     /**
