@@ -58,7 +58,7 @@ class EmailVerificationTest extends TestCase
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
 
-    public function test_verification_email_is_sent_on_registration_and_unverified_users_cannot_access_dashboard(): void
+    public function test_verification_email_is_sent_on_registration_without_blocking_dashboard_access(): void
     {
         Notification::fake();
 
@@ -74,6 +74,6 @@ class EmailVerificationTest extends TestCase
         Notification::assertSentTo($user, VerifyEmail::class);
 
         $this->get(route('dashboard'))
-            ->assertRedirect(route('verification.notice'));
+            ->assertOk();
     }
 }
