@@ -28,7 +28,7 @@
 
         {{-- MAIN HERO CARD (SEPERTI SKETSA GAMBAR) --}}
         {{-- Wide screens: title on the left, deadline + actions panel on the right (lines up with the columns below). --}}
-        <article class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
+        <article class="rounded-3xl bg-white p-6 sm:p-8 ring-1 ring-cream-dark shadow-sm lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
             <div class="min-w-0">
             {{-- 1. Top Badges (Left) & Bookmark (Right) --}}
             <div class="flex items-center justify-between gap-3">
@@ -116,37 +116,48 @@
                 </div>
             </div>
 
-            {{-- 7. Two pill buttons side-by-side at the bottom: Official website & Apply --}}
-            <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {{-- Application status banner when user is tracking this scholarship --}}
+            @if ($userApplication)
+                <div class="mt-5 rounded-2xl border border-brand-200 bg-brand-50/80 px-4 py-3">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-brand-700">
+                        {{ __('Current Application Status') }}
+                    </p>
+                    <p class="mt-0.5 text-sm font-semibold leading-snug text-brand-900 break-words">
+                        {{ $userApplication->status_label }}
+                    </p>
+                </div>
+            @endif
+
+            {{-- 7. Two pill buttons side-by-side at the bottom: Official website & Apply / Update status --}}
+            <div class="{{ $userApplication ? 'mt-4' : 'mt-8' }} grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {{-- Button 1: Official website --}}
                 <a
                     href="{{ $scholarship->apply_url }}"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="h-12 rounded-full border-2 border-brand-600 bg-white px-6 font-semibold text-sm sm:text-base text-brand-700 hover:bg-brand-50 flex items-center justify-center gap-2 transition shadow-sm"
+                    class="min-h-12 rounded-full border-2 border-brand-600 bg-white px-4 py-2.5 font-semibold text-sm text-brand-700 hover:bg-brand-50 flex items-center justify-center gap-1.5 text-center transition shadow-sm"
                 >
                     <span>{{ __('Official website') }}</span>
                     <span class="sr-only">{{ __('Visit official website') }}</span>
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                 </a>
 
-                {{-- Button 2: Apply --}}
+                {{-- Button 2: Apply / Update status --}}
                 @if ($userApplication)
                     <button
                         type="button"
                         @click="openTrackModal = true"
-                        class="h-12 rounded-full bg-brand-50 border-2 border-brand-500 px-6 font-semibold text-sm sm:text-base text-brand-800 hover:bg-brand-100 flex items-center justify-center gap-2 transition shadow-sm"
+                        class="min-h-12 rounded-full bg-brand-50 border-2 border-brand-500 px-4 py-2.5 font-semibold text-sm text-brand-800 hover:bg-brand-100 flex items-center justify-center gap-1.5 text-center transition shadow-sm"
                     >
-                        <span>{{ __('Status: :status', ['status' => $userApplication->status_label]) }}</span>
-                        <span class="text-xs underline text-brand-600">({{ __('Update') }})</span>
+                        <span>{{ __('Update status') }}</span>
                     </button>
                 @else
                     <button
                         type="button"
                         @click="openTrackModal = true"
-                        class="h-12 rounded-full bg-aura-gradient px-6 font-semibold text-sm sm:text-base text-white hover:brightness-105 flex items-center justify-center gap-2 transition shadow-md"
+                        class="min-h-12 rounded-full bg-aura-gradient px-4 py-2.5 font-semibold text-sm text-white hover:brightness-105 flex items-center justify-center gap-2 text-center transition shadow-md"
                     >
                         <span>{{ __('Apply') }}</span>
                     </button>
