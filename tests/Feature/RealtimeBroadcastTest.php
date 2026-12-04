@@ -83,8 +83,8 @@ class RealtimeBroadcastTest extends TestCase
         $topic = RealtimeBroadcaster::userTopic($user);
         $this->assertSame(
             [
-                ['topic' => $topic, 'event' => 'saved_changed', 'payload' => []],
-                ['topic' => $topic, 'event' => 'saved_changed', 'payload' => []],
+                ['topic' => $topic, 'event' => 'saved_changed', 'payload' => ['changed' => true]],
+                ['topic' => $topic, 'event' => 'saved_changed', 'payload' => ['changed' => true]],
             ],
             $this->sentMessages(),
         );
@@ -185,5 +185,16 @@ class RealtimeBroadcastTest extends TestCase
             'year' => today()->year,
             'is_active' => '1',
         ], $overrides);
+    }
+
+    public function test_every_payload_is_sent_as_a_json_object_which_supabase_requires(): void
+    {
+        $user = User::factory()->create();
+        $broadcaster = app(RealtimeBroadcaster::class);
+        $broadcaster->savedScholarshipsChanged($user);
+        $broadcaster->flush();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/realtime/v1/api/broadcast')
+            && ! str_contains($request->body(), '"payload":[]'));
     }
 }
