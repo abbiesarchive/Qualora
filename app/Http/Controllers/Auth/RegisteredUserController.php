@@ -9,9 +9,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class RegisteredUserController extends Controller
 {
@@ -43,6 +45,20 @@ class RegisteredUserController extends Controller
         ]);
 
         event(new Registered($user));
+
+        // Sent after the response, so a slow mail server never delays sign-up.
+        // If MustVerifyEmail is ever enabled on User, remove this: the Registered
+        // event above would then send the same email a second time.
+        defer(function () use ($user): void {
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (Throwable $e) {
+                Log::warning('Failed to send verification email on registration.', [
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
 
         Auth::login($user);
 
