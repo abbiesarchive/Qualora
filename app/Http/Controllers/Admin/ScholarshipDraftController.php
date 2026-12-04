@@ -18,6 +18,8 @@ class ScholarshipDraftController extends Controller
 {
     public function index(): View
     {
+        $this->ensureEnabled();
+
         $groups = ScholarshipDraft::pending()
             ->orderBy('created_at')
             ->get()
@@ -29,6 +31,8 @@ class ScholarshipDraftController extends Controller
     /** Open one page's pending drafts in the import review screen. */
     public function review(Request $request, ScholarshipDraft $draft): RedirectResponse
     {
+        $this->ensureEnabled();
+
         $drafts = ScholarshipDraft::pending()
             ->where('source_url', $draft->source_url)
             ->orderBy('id')
@@ -53,6 +57,8 @@ class ScholarshipDraftController extends Controller
     /** Discard every pending draft from the same page. */
     public function discard(Request $request, ScholarshipDraft $draft): RedirectResponse
     {
+        $this->ensureEnabled();
+
         $count = ScholarshipDraft::pending()
             ->where('source_url', $draft->source_url)
             ->update([
@@ -62,5 +68,11 @@ class ScholarshipDraftController extends Controller
             ]);
 
         return redirect()->route('admin.drafts.index')->with('status', "{$count} draft(s) discarded.");
+    }
+
+    /** The whole drafts area is hidden (404) while the discovery tool is switched off. */
+    private function ensureEnabled(): void
+    {
+        abort_unless(config('services.discovery.enabled'), 404);
     }
 }

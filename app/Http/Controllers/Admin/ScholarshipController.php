@@ -18,7 +18,7 @@ class ScholarshipController extends Controller
             'scholarships' => Scholarship::query()
                 ->orderByDesc('created_at')
                 ->paginate(15),
-            'pendingDrafts' => ScholarshipDraft::pending()->count(),
+            'pendingDrafts' => config('services.discovery.enabled') ? ScholarshipDraft::pending()->count() : 0,
         ]);
     }
 

@@ -37,6 +37,12 @@ return [
 
     // Supabase Realtime Broadcast (live page updates). Only the publishable (anon) key is used:
     // it is public by design, and RLS on every table keeps it from reading data.
+    // Admin discovery tool (php artisan scholarships:discover + the "Discovered drafts" page).
+    // Off unless DISCOVERY_ENABLED=true, so it stays hidden until the team wants to use it.
+    'discovery' => [
+        'enabled' => (bool) env('DISCOVERY_ENABLED', false),
+    ],
+
     'supabase' => [
         'url' => env('SUPABASE_URL'),
         'publishable_key' => env('SUPABASE_PUBLISHABLE_KEY'),

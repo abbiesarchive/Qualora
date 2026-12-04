@@ -11,12 +11,14 @@
                     <p class="mt-2 text-ink-soft">{{ $scholarships->total() }} scholarships</p>
                 </div>
                 <div class="flex flex-wrap gap-3">
+                    @if (config('services.discovery.enabled'))
                     <a href="{{ route('admin.drafts.index') }}" class="inline-flex items-center justify-center gap-2 rounded-full border border-brand-200 bg-white px-5 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                         Discovered drafts
                         @if ($pendingDrafts > 0)
                             <span class="rounded-full bg-aura-100 px-2 py-0.5 text-xs text-aura-700">{{ $pendingDrafts }}</span>
                         @endif
                     </a>
+                    @endif
                     <a href="{{ route('admin.scholarships.import') }}" class="inline-flex items-center justify-center rounded-full border border-brand-200 bg-white px-5 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                         Import with AI
                     </a>

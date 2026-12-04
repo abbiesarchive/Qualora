@@ -26,7 +26,7 @@ class ScholarshipDiscoveryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.gemini.key' => 'test-key']);
+        config(['services.gemini.key' => 'test-key', 'services.discovery.enabled' => true]);
     }
 
     private function gemini(array $payload): array
@@ -296,5 +296,22 @@ class ScholarshipDiscoveryTest extends TestCase
         $this->assertSame($key('Study Scholarships – Music'), $key('Study Scholarships - Music'));
         $this->assertSame($key('Summer Courses for Graduates (HSK)'), $key('summer courses  for graduates'));
         $this->assertNotSame($key('Study Scholarships - Music'), $key('Study Scholarships - Architecture'));
+    }
+
+    public function test_switched_off_the_tool_is_hidden_everywhere(): void
+    {
+        config(['services.discovery.enabled' => false]);
+        Http::fake();
+        $draft = $this->draft();
+        $admin = $this->admin();
+
+        $this->artisan('scholarships:discover', ['urls' => [self::SITE.'/'], '--delay' => 0])
+            ->expectsOutputToContain('switched off')
+            ->assertFailed();
+        Http::assertNothingSent();
+
+        $this->actingAs($admin)->get(route('admin.drafts.index'))->assertNotFound();
+        $this->actingAs($admin)->post(route('admin.drafts.review', $draft))->assertNotFound();
+        $this->actingAs($admin)->get(route('admin.scholarships.index'))->assertOk()->assertDontSee('Discovered drafts');
     }
 }

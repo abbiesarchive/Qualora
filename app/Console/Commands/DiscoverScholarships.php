@@ -24,6 +24,12 @@ class DiscoverScholarships extends Command
 
     public function handle(DiscoveryService $discovery): int
     {
+        if (! config('services.discovery.enabled')) {
+            $this->warn('The discovery tool is switched off. Set DISCOVERY_ENABLED=true in .env to use it.');
+
+            return self::FAILURE;
+        }
+
         $maxPages = max(1, min(100, (int) $this->option('max-pages')));
         $depth = max(1, min(3, (int) $this->option('depth')));
         $delay = max(0.0, (float) $this->option('delay'));
