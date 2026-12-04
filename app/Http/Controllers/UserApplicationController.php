@@ -84,17 +84,20 @@ class UserApplicationController extends Controller
     }
 
     /**
-     * Send confirmation/status update email via configured mailer without blocking the user flow on mail errors.
+     * Send the confirmation / status update email AFTER the response, so a slow mail
+     * server never makes the student wait, and a mail error never breaks the save.
      */
     private function sendApplicationMail(UserApplication $application, bool $isStatusUpdate): void
     {
-        try {
-            Mail::to($application->user->email)->send(new ApplicationTrackedMail($application, $isStatusUpdate));
-        } catch (Throwable $e) {
-            Log::warning('Failed to send application tracker email.', [
-                'application_id' => $application->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        defer(function () use ($application, $isStatusUpdate): void {
+            try {
+                Mail::to($application->user->email)->send(new ApplicationTrackedMail($application, $isStatusUpdate));
+            } catch (Throwable $e) {
+                Log::warning('Failed to send application tracker email.', [
+                    'application_id' => $application->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
     }
 }

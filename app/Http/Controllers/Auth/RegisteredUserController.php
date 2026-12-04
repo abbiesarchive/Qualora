@@ -46,14 +46,19 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
-        try {
-            $user->sendEmailVerificationNotification();
-        } catch (Throwable $e) {
-            Log::warning('Failed to send verification email on registration.', [
-                'user_id' => $user->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        // Sent after the response, so a slow mail server never delays sign-up.
+        // If MustVerifyEmail is ever enabled on User, remove this: the Registered
+        // event above would then send the same email a second time.
+        defer(function () use ($user): void {
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (Throwable $e) {
+                Log::warning('Failed to send verification email on registration.', [
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
 
         Auth::login($user);
 

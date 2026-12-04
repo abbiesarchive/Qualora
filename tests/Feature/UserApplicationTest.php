@@ -232,4 +232,22 @@ class UserApplicationTest extends TestCase
             return $mail->isStatusUpdate === true;
         });
     }
+
+    public function test_a_broken_mail_server_never_stops_tracking_an_application(): void
+    {
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP server unreachable'));
+
+        $user = User::factory()->create();
+        $scholarship = Scholarship::forceCreate([
+            'name' => 'Mail Down Scholarship', 'provider' => 'Mail Foundation', 'level' => 'S2',
+            'official_url' => 'https://example.org/official', 'year' => 2026, 'is_active' => true, 'last_verified' => today(),
+        ]);
+
+        $this->actingAs($user)->post(route('applications.store', $scholarship), [
+            'status' => 'submitted',
+            'applied_at' => today()->format('Y-m-d'),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('user_applications', ['user_id' => $user->id, 'scholarship_id' => $scholarship->id]);
+    }
 }
