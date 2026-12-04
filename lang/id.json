@@ -538,5 +538,18 @@
     "Any one of: :tests": "Salah satu dari: :tests",
     ":percent% match": "cocok :percent%",
     "Filters apply as soon as you change them.": "Filter langsung diterapkan saat kamu mengubahnya.",
-    "Best match: highest match with your preferences first.": "Paling cocok: kecocokan tertinggi dengan preferensimu tampil lebih dulu."
+    "Best match: highest match with your preferences first.": "Paling cocok: kecocokan tertinggi dengan preferensimu tampil lebih dulu.",
+    "Application status updated: :name": "Status pendaftaran diperbarui: :name",
+    "Application tracked: :name": "Pendaftaran dicatat: :name",
+    "Application status updated": "Status pendaftaran diperbarui",
+    "Application tracked": "Pendaftaran dicatat",
+    "Your scholarship application status has been updated": "Status pendaftaran beasiswamu sudah diperbarui",
+    "Your scholarship application is now being tracked": "Pendaftaran beasiswamu sekarang sedang dipantau",
+    "Hi :name,": "Halo :name,",
+    "We have updated the tracked status for your scholarship application below. You can keep monitoring key dates anytime from your dashboard.": "Kami telah memperbarui status pendaftaran beasiswamu di bawah ini. Kamu bisa terus memantau tanggal-tanggal pentingnya kapan saja lewat dasbor.",
+    "Your scholarship application has been recorded in Qualora so you can easily monitor deadlines and announcement dates.": "Pendaftaran beasiswamu telah dicatat di Qualora agar kamu mudah memantau batas waktu dan tanggal pengumumannya.",
+    "Notes": "Catatan",
+    "View Scholarship Details": "Lihat Detail Beasiswa",
+    "Open Application Tracker": "Buka Pelacak Pendaftaran",
+    "Always verify requirements and deadlines on the official scholarship website.": "Selalu verifikasi persyaratan dan batas waktu di situs resmi beasiswa."
 }

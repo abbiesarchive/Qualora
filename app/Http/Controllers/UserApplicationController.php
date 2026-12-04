@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\ApplicationTrackedMail;
 use App\Models\Scholarship;
 use App\Models\UserApplication;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class UserApplicationController extends Controller
 {
@@ -21,10 +25,19 @@ class UserApplicationController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $request->user()->applications()->updateOrCreate(
+        $existingStatus = $request->user()->applications()
+            ->where('scholarship_id', $scholarship->id)
+            ->value('status');
+
+        $application = $request->user()->applications()->updateOrCreate(
             ['scholarship_id' => $scholarship->id],
             $validated
         );
+
+        if ($existingStatus === null || $existingStatus !== $application->status) {
+            $application->loadMissing(['user', 'scholarship']);
+            $this->sendApplicationMail($application, $existingStatus !== null);
+        }
 
         return back()->with('status', __('Your scholarship application has been saved. You can now track announcement dates.'));
     }
@@ -44,7 +57,14 @@ class UserApplicationController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $previousStatus = $application->status;
+
         $application->update($validated);
+
+        if ($previousStatus !== $application->status) {
+            $application->loadMissing(['user', 'scholarship']);
+            $this->sendApplicationMail($application, true);
+        }
 
         return back()->with('status', __('Your application status has been updated.'));
     }
@@ -61,5 +81,20 @@ class UserApplicationController extends Controller
         $application->delete();
 
         return back()->with('status', __('The scholarship has been removed from your application tracker.'));
+    }
+
+    /**
+     * Send confirmation/status update email via configured mailer without blocking the user flow on mail errors.
+     */
+    private function sendApplicationMail(UserApplication $application, bool $isStatusUpdate): void
+    {
+        try {
+            Mail::to($application->user->email)->send(new ApplicationTrackedMail($application, $isStatusUpdate));
+        } catch (Throwable $e) {
+            Log::warning('Failed to send application tracker email.', [
+                'application_id' => $application->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

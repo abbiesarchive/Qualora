@@ -4,8 +4,10 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -54,5 +56,24 @@ class EmailVerificationTest extends TestCase
         $this->actingAs($user)->get($verificationUrl);
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_verification_email_is_sent_on_registration_and_unverified_users_cannot_access_dashboard(): void
+    {
+        Notification::fake();
+
+        $this->post('/register', [
+            'name' => 'New Student',
+            'email' => 'student@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $user = User::where('email', 'student@example.com')->firstOrFail();
+
+        Notification::assertSentTo($user, VerifyEmail::class);
+
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('verification.notice'));
     }
 }
