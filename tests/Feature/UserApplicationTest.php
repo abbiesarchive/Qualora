@@ -250,4 +250,23 @@ class UserApplicationTest extends TestCase
 
         $this->assertDatabaseHas('user_applications', ['user_id' => $user->id, 'scholarship_id' => $scholarship->id]);
     }
+
+    public function test_application_date_cannot_be_in_the_future(): void
+    {
+        $user = User::factory()->create();
+        $scholarship = Scholarship::forceCreate([
+            'name' => 'Future Date Test', 'provider' => 'Test Foundation', 'level' => 'S2',
+            'official_url' => 'https://example.org/apply', 'last_verified' => today(),
+            'year' => 2026, 'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('applications.store', $scholarship), [
+                'status' => 'submitted',
+                'applied_at' => today()->addDays(3)->toDateString(),
+            ])
+            ->assertSessionHasErrors('applied_at');
+
+        $this->assertDatabaseCount('user_applications', 0);
+    }
 }

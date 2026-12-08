@@ -26,7 +26,7 @@ class DashboardTest extends TestCase
             ->assertSee('Welcome, Bee.')
             ->assertSee('0%')
             ->assertSee('filled in')
-            ->assertSee('Add my skills')
+            ->assertSee('Add my details')
             ->assertDontSee('Saved scholarships');
     }
 
@@ -80,5 +80,43 @@ class DashboardTest extends TestCase
                 'accepted' => 1,
                 'rejected' => 2,
             ]);
+    }
+
+    private function openScholarship(array $attrs): Scholarship
+    {
+        return Scholarship::forceCreate($attrs + [
+            'provider' => 'Test Foundation', 'level' => 'S2', 'scholarship_type' => 'full',
+            'official_url' => 'https://example.org/apply', 'last_verified' => today(),
+            'year' => 2026, 'is_active' => true, 'deadline' => today()->addDays(20),
+        ]);
+    }
+
+    public function test_dashboard_shows_top_matches_without_not_eligible_ones(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create(['gpa' => 3.2, 'target_degree' => 'S2']);
+
+        $this->openScholarship(['name' => 'Fits Well', 'min_gpa' => 3.0]);
+        $this->openScholarship(['name' => 'Near Miss', 'min_gpa' => 3.3]);
+        $this->openScholarship(['name' => 'Far Away', 'min_gpa' => 3.9]);
+        $this->openScholarship(['name' => 'Already Closed', 'min_gpa' => 3.0, 'deadline' => today()->subDay()]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Your top matches')
+            ->assertSeeInOrder(['Fits Well', 'You may be eligible', 'Near Miss', 'GPA 3.20, required 3.30.', 'Almost there'])
+            ->assertDontSee('Far Away')
+            ->assertDontSee('Already Closed');
+    }
+
+    public function test_dashboard_asks_for_a_profile_before_showing_matches(): void
+    {
+        $user = User::factory()->create();
+        $this->openScholarship(['name' => 'Fits Well']);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Add a few details to your profile')
+            ->assertDontSee('Fits Well');
     }
 }

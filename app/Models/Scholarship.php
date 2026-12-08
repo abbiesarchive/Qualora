@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Observers\ScholarshipObserver;
 use App\Support\LanguageTests;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -51,7 +52,30 @@ class Scholarship extends Model
         // Indonesia is possible (including "any country").
         static::saving(function (Scholarship $s): void {
             $s->is_abroad = $s->anyCountry() || array_diff($s->countries(), ['Indonesia']) !== [];
+
+            // The cached AI explanation describes the stored data. When an admin changes
+            // that data, drop the cache so the next click explains the new version.
+            if ($s->exists && ! $s->isDirty(self::AI_CACHE_COLUMNS)) {
+                $contentChanged = array_diff(array_keys($s->getDirty()), [...self::AI_CACHE_COLUMNS, 'updated_at', 'is_abroad']) !== [];
+
+                if ($contentChanged) {
+                    $s->ai_explanation = null;
+                    $s->ai_checklist = null;
+                }
+            }
         });
+    }
+
+    /** Columns that hold the cached AI explanation and checklist. */
+    public const AI_CACHE_COLUMNS = ['ai_explanation', 'ai_checklist'];
+
+    /** Active, already open, and the deadline (if any) has not passed. */
+    public function scopeOpen(Builder $query): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->where(fn (Builder $q) => $q->whereNull('open_date')->orWhereDate('open_date', '<=', today()))
+            ->where(fn (Builder $q) => $q->whereNull('deadline')->orWhereDate('deadline', '>=', today()));
     }
 
     /**

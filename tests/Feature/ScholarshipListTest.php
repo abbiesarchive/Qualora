@@ -305,4 +305,29 @@ class ScholarshipListTest extends TestCase
             'is_active' => true,
         ]);
     }
+
+    public function test_search_ignores_case_and_treats_wildcards_literally(): void
+    {
+        $user = User::factory()->create();
+        $base = [
+            'provider' => 'Lembaga Pengelola Dana Pendidikan', 'level' => 'S2', 'scholarship_type' => 'full',
+            'official_url' => 'https://example.org/apply', 'last_verified' => today(),
+            'year' => 2026, 'is_active' => true, 'deadline' => today()->addDays(20),
+        ];
+        Scholarship::forceCreate($base + ['name' => 'LPDP Reguler']);
+        Scholarship::forceCreate(['name' => 'Other Award', 'provider' => 'Someone Else'] + $base);
+
+        // The "Closing soon" box lists every open scholarship, so check the results themselves.
+        $names = fn ($results) => collect($results->items())->map(fn ($row) => $row['scholarship']->name)->all();
+
+        $this->actingAs($user)->get('/scholarships?search=lpdp')
+            ->assertOk()
+            ->assertViewHas('results', fn ($results) => $names($results) === ['LPDP Reguler']);
+
+        $this->actingAs($user)->get('/scholarships?search=pengelola')
+            ->assertViewHas('results', fn ($results) => $names($results) === ['LPDP Reguler']);
+
+        $this->actingAs($user)->get('/scholarships?search=%25')
+            ->assertViewHas('results', fn ($results) => $names($results) === []);
+    }
 }

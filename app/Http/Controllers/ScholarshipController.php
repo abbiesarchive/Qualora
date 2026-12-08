@@ -60,23 +60,18 @@ class ScholarshipController extends Controller
             ->get();
 
         $scholarships = Scholarship::query()
-            ->where('is_active', true)
-            ->where(function ($query) {
-                $query->whereNull('open_date')
-                    ->orWhereDate('open_date', '<=', today());
-            })
-            ->where(function ($query) {
-                $query->whereNull('deadline')
-                    ->orWhereDate('deadline', '>=', today());
-            })
-            ->with(['eligibility', 'benefitsList', 'studyRequirements', 'documentsList'])
+            ->open()
+            ->with(['eligibility', 'benefitsList', 'studyRequirements', 'languageRequirements', 'documentsList'])
             ->when(($filters['view'] ?? 'all') === 'saved', function ($query) use ($request) {
                 $query->whereHas('savedBy', fn ($query) => $query->where('user_id', $request->user()->getKey()));
             })
             ->when($filters['search'] ?? null, function ($query, string $search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('provider', 'like', "%{$search}%");
+                // Case-insensitive on every database (PostgreSQL LIKE is case-sensitive),
+                // and % or _ typed by the student are matched literally.
+                $term = '%'.addcslashes(trim($search), '\\%_').'%';
+                $query->where(function ($query) use ($term) {
+                    $query->whereLike('name', $term)
+                        ->orWhereLike('provider', $term);
                 });
             })
             ->when($filters['type'] ?? null, function ($query, string $type) {
