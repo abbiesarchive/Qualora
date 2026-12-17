@@ -11,6 +11,7 @@ use App\Http\Controllers\Ai\FitNoteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RealtimeTokenController;
 use App\Http\Controllers\SavedScholarshipController;
 use App\Http\Controllers\ScholarshipController;
 use App\Http\Controllers\UserApplicationController;
@@ -48,6 +49,9 @@ Route::middleware(['auth', 'admin'])
     });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/realtime/token', RealtimeTokenController::class)
+        ->middleware('throttle:30,1')
+        ->name('realtime.token');
     Route::get('/saved-scholarships', fn () => redirect()->route('scholarships.index', ['view' => 'saved']))
         ->middleware('verified')
         ->name('scholarships.saved');

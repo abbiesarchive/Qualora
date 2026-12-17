@@ -1,10 +1,11 @@
-// Live updates via Supabase Realtime Broadcast.
+// Live updates via Supabase Realtime Postgres Changes (database changes).
 //
-// Laravel sends small "something changed" hints (see app/Services/RealtimeBroadcaster.php).
-// A hint is never trusted as data: on a hint, this page re-fetches itself from our own
-// Laravel route and swaps in the fresh <main>. Supabase is never asked for table data.
+// The browser subscribes to INSERT/UPDATE/DELETE on the scholarships and saved_scholarships
+// tables. Supabase checks each change against RLS using a short-lived token that Laravel issues
+// (GET /realtime/token, see app/Services/SupabaseRealtimeToken.php), so a student only receives
+// their own saved_scholarships rows. A change is still only a hint: on a change, this page
+// re-fetches itself from our own Laravel route and swaps in the fresh <main>.
 
-const CATALOG_TOPIC = 'qualora-scholarships';
 const OWN_SAVE_WINDOW_MS = 5000;
 const OWN_SAVE_KEY = 'qualora:lastOwnSave';
 
@@ -104,6 +105,25 @@ function scheduleRefresh(messageKey) {
 
 // --- Subscriptions -----------------------------------------------------------
 
+// Columns students never see as a catalog change (AI cache written on a student's click).
+const IGNORED_COLUMNS = new Set(['ai_explanation', 'ai_checklist', 'updated_at']);
+
+// Turn a Postgres Changes payload into { id, action }, or null if nothing visible changed.
+function scholarshipChange(change) {
+    if (change.eventType === 'DELETE') return { id: change.old?.id, action: 'deleted' };
+    if (change.eventType === 'INSERT') return { id: change.new?.id, action: 'created' };
+
+    // UPDATE: the table has replica identity FULL, so the old row is there to compare.
+    const before = change.old || {};
+    const after = change.new || {};
+    if (Object.keys(before).length > 1) {
+        const changed = Object.keys(after).some((column) =>
+            !IGNORED_COLUMNS.has(column) && JSON.stringify(after[column]) !== JSON.stringify(before[column]));
+        if (!changed) return null;
+    }
+    return { id: after.id, action: 'updated' };
+}
+
 function currentPage() {
     const marker = document.querySelector('main [data-live-page]');
     if (!marker) return null;
@@ -147,29 +167,57 @@ document.addEventListener('submit', (event) => {
     }
 }, true);
 
+// Fetch a short-lived Supabase token from Laravel, and reuse it until shortly before it expires.
+function tokenProvider(tokenUrl) {
+    let cached = null;
+    return async () => {
+        if (cached && cached.expires_at * 1000 - Date.now() > 60_000) return cached.token;
+        const response = await fetch(tokenUrl, {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        if (!response.ok) throw new Error(`Realtime token request failed (${response.status})`);
+        cached = await response.json();
+        return cached.token;
+    };
+}
+
 export async function startRealtime() {
     const url = meta('supabase-url');
     const key = meta('supabase-publishable-key');
-    const userTopic = meta('realtime-user-topic');
+    const tokenUrl = meta('realtime-token-url');
+    const userId = meta('realtime-user-id');
 
     // Not configured, or this page shows nothing that can change live.
-    if (!url || !key || !currentPage()) return;
+    if (!url || !key || !tokenUrl || !currentPage()) return;
 
     // Loaded only on pages that need it, so other pages stay light.
     const { createClient } = await import('@supabase/supabase-js');
     const supabase = createClient(url, key, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        // Login is Laravel's, not Supabase Auth: Realtime uses the token Laravel issues.
+        accessToken: tokenProvider(tokenUrl),
     });
 
-    supabase
-        .channel(CATALOG_TOPIC)
-        .on('broadcast', { event: 'scholarship_changed' }, ({ payload }) => onScholarshipChanged(payload))
-        .subscribe();
+    // supabase-js loads the token asynchronously; without waiting, the channel joins as "anon"
+    // and RLS then hides every change. Wait for Laravel's token before subscribing.
+    await supabase.realtime.setAuth();
 
-    if (userTopic) {
-        supabase
-            .channel(userTopic)
-            .on('broadcast', { event: 'saved_changed' }, () => onSavedChanged())
-            .subscribe();
+    const channel = supabase
+        .channel('qualora-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'scholarships' }, (change) => {
+            const update = scholarshipChange(change);
+            if (update) onScholarshipChanged(update);
+        });
+
+    if (userId && /^\d+$/.test(userId)) {
+        // RLS already limits inserts/updates to the student's own rows; the filter also
+        // narrows DELETE events, which RLS cannot check.
+        channel.on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'saved_scholarships', filter: `user_id=eq.${userId}` },
+            () => onSavedChanged(),
+        );
     }
+
+    channel.subscribe();
 }
