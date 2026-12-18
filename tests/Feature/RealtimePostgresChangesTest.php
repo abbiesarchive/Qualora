@@ -79,7 +79,7 @@ class RealtimePostgresChangesTest extends TestCase
         $this->actingAs($user)->get(route('scholarships.show', $scholarship))
             ->assertOk()
             ->assertSee('<meta name="supabase-publishable-key" content="sb_publishable_test">', false)
-            ->assertSee('<meta name="realtime-token-url" content="'.route('realtime.token').'">', false)
+            ->assertSee('<meta name="realtime-token-url" content="/realtime/token">', false)
             ->assertSee('<meta name="realtime-user-id" content="'.$user->id.'">', false)
             ->assertSee('data-live-page="scholarship" data-scholarship-id="'.$scholarship->id.'"', false)
             ->assertDontSee(self::SECRET, false);
