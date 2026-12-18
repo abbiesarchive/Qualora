@@ -30,6 +30,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SUPABASE_URL" value=""/>
         <env name="SUPABASE_PUBLISHABLE_KEY" value=""/>
+        <env name="SUPABASE_JWT_SECRET" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

@@ -20,7 +20,7 @@ class UserApplicationController extends Controller
     {
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:preparing,submitted,interview,accepted,rejected,withdrawn'],
-            'applied_at' => ['required', 'date'],
+            'applied_at' => ['required', 'date', 'before_or_equal:today'],
             'registration_number' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);

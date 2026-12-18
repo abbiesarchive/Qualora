@@ -5,11 +5,13 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @auth
-            @if (app(\App\Services\RealtimeBroadcaster::class)->enabled())
-                {{-- Live updates via Supabase Realtime Broadcast. Publishable key is public by design. --}}
+            @if (app(\App\Services\SupabaseRealtimeToken::class)->enabled())
+                {{-- Live updates via Supabase Realtime Postgres Changes. Publishable key is public by design;
+                     the browser gets a short-lived token from realtime.token (never the JWT secret). --}}
                 <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
                 <meta name="supabase-publishable-key" content="{{ config('services.supabase.publishable_key') }}">
-                <meta name="realtime-user-topic" content="{{ \App\Services\RealtimeBroadcaster::userTopic(auth()->user()) }}">
+                <meta name="realtime-token-url" content="{{ route('realtime.token') }}">
+                <meta name="realtime-user-id" content="{{ auth()->id() }}">
             @endif
         @endauth
 

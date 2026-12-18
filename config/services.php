@@ -35,18 +35,21 @@ return [
         'timeout' => (int) env('GEMINI_TIMEOUT', 30),
     ],
 
-    // Supabase Realtime Broadcast (live page updates). Only the publishable (anon) key is used:
-    // it is public by design, and RLS on every table keeps it from reading data.
     // Admin discovery tool (php artisan scholarships:discover + the "Discovered drafts" page).
     // Off unless DISCOVERY_ENABLED=true, so it stays hidden until the team wants to use it.
     'discovery' => [
         'enabled' => (bool) env('DISCOVERY_ENABLED', false),
     ],
 
+    // Supabase Realtime Postgres Changes (live page updates). The publishable (anon) key is public
+    // by design and RLS keeps it from reading data. The JWT secret is server-only: Laravel signs
+    // short-lived "authenticated" tokens with it (App\Services\SupabaseRealtimeToken).
     'supabase' => [
         'url' => env('SUPABASE_URL'),
         'publishable_key' => env('SUPABASE_PUBLISHABLE_KEY'),
-        'realtime_timeout' => (int) env('SUPABASE_REALTIME_TIMEOUT', 3),
+        'jwt_secret' => env('SUPABASE_JWT_SECRET'),
+        'jwt_kid' => env('SUPABASE_JWT_KID'),
+        'token_ttl' => (int) env('SUPABASE_REALTIME_TOKEN_TTL', 3600),
     ],
 
     'slack' => [

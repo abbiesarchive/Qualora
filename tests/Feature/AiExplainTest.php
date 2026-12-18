@@ -129,4 +129,26 @@ class AiExplainTest extends TestCase
             ->post(route('ai.explain'), ['scholarship_id' => $s->id])
             ->assertSessionHas('ai_error');
     }
+
+    public function test_editing_a_scholarship_clears_its_cached_explanation(): void
+    {
+        $s = $this->scholarship();
+        $s->forceFill(['ai_explanation' => 'Old text', 'ai_checklist' => ['Old step']])->save();
+
+        $s->update(['min_gpa' => 3.5]);
+
+        $this->assertNull($s->fresh()->ai_explanation);
+        $this->assertNull($s->fresh()->ai_checklist);
+    }
+
+    public function test_saving_without_content_changes_keeps_the_cached_explanation(): void
+    {
+        $s = $this->scholarship();
+        $s->forceFill(['ai_explanation' => 'Kept text', 'ai_checklist' => ['Kept step']])->save();
+
+        $s->fresh()->save();
+        $s->fresh()->touch();
+
+        $this->assertSame('Kept text', $s->fresh()->ai_explanation);
+    }
 }

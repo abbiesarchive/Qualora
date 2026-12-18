@@ -29,7 +29,6 @@
     "Add Language": "Tambah Bahasa",
     "Add any language test you have taken, such as IELTS or TOEFL. Optional.": "Tambahkan tes bahasa yang pernah kamu ambil, seperti IELTS atau TOEFL. Opsional.",
     "Add my details": "Tambahkan datamu",
-    "Add my skills": "Tambahkan data diriku",
     "Add selected to my profile": "Tambahkan yang dipilih ke profilku",
     "Add your :type score to check this rule.": "Tambahkan skor :type-mu untuk memeriksa syarat ini.",
     "Add your GPA to check this rule.": "Tambahkan IPK-mu untuk memeriksa syarat ini.",
@@ -346,7 +345,7 @@
     "Upcoming Announcements": "Pengumuman Terdekat",
     "Update": "Ubah",
     "Update Password": "Perbarui Kata Sandi",
-    "Update my skills": "Perbarui data diriku",
+    "Update my profile": "Perbarui profilku",
     "Update status": "Ubah status",
     "Update your name and email address.": "Perbarui nama dan alamat emailmu.",
     "Update your name and student information used for scholarship recommendations.": "Perbarui namamu dan informasi mahasiswa yang dipakai untuk rekomendasi beasiswa.",
@@ -551,5 +550,9 @@
     "Notes": "Catatan",
     "View Scholarship Details": "Lihat Detail Beasiswa",
     "Open Application Tracker": "Buka Pelacak Pendaftaran",
-    "Always verify requirements and deadlines on the official scholarship website.": "Selalu verifikasi persyaratan dan batas waktu di situs resmi beasiswa."
+    "Always verify requirements and deadlines on the official scholarship website.": "Selalu verifikasi persyaratan dan batas waktu di situs resmi beasiswa.",
+    "Your top matches": "Kecocokan teratasmu",
+    "See all scholarships": "Lihat semua beasiswa",
+    "Add a few details to your profile and we will show the scholarships that fit you best here.": "Tambahkan beberapa data ke profilmu, dan kami akan menampilkan beasiswa yang paling cocok untukmu di sini.",
+    "No open scholarships fit your profile yet. Browse the full list to see what could change that.": "Belum ada beasiswa terbuka yang cocok dengan profilmu. Jelajahi daftar lengkapnya untuk melihat apa yang bisa mengubahnya."
 }

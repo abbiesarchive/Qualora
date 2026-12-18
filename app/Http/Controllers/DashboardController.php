@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Scholarship;
 use App\Models\UserApplication;
+use App\Services\EligibilityService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    /** How many top matches the dashboard shows. */
+    public const TOP_MATCHES = 3;
+
     /** Eligibility fields that count toward profile completeness (label => column). */
     public const PROFILE_FIELDS = [
         'Academic status' => 'academic_status',
@@ -50,7 +55,24 @@ class DashboardController extends Controller
             return $scholarship?->announcement_date && $scholarship->announcement_date->isFuture();
         })->sortBy(fn (UserApplication $application) => $application->scholarship->announcement_date);
 
+        // Top matches: same ranking and statuses as the results page (EligibilityService),
+        // limited to scholarships the student may be eligible or almost eligible for.
+        $topMatches = collect();
+        if ($profile !== null) {
+            $profile->loadMissing('languages', 'studyPlan');
+            $open = Scholarship::query()
+                ->open()
+                ->with(['eligibility', 'studyRequirements', 'languageRequirements'])
+                ->get();
+            $topMatches = app(EligibilityService::class)
+                ->rank($profile, $open)
+                ->filter(fn (array $row) => in_array($row['result']['status'], [EligibilityService::ELIGIBLE, EligibilityService::ALMOST], true))
+                ->take(self::TOP_MATCHES)
+                ->values();
+        }
+
         return view('dashboard', [
+            'topMatches' => $topMatches,
             'user' => $user,
             'hasProfile' => $profile !== null,
             'missing' => $missing,

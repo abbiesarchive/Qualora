@@ -21,7 +21,7 @@ class ScholarshipExplanationService
     private const NOT_STATED = 'not stated';
 
     private const SYSTEM = <<<'TXT'
-You explain scholarships to Indonesian undergraduate students in a warm, encouraging, plain tone.
+You explain scholarships to Indonesians planning a master's or PhD (S2/S3) in a warm, encouraging, plain tone.
 Use ONLY the facts in the provided scholarship data. If a fact is "not stated", say it is not stated.
 Never invent requirements, amounts, dates or documents. Never promise or guarantee a result:
 say "you may be eligible", never "you will get it". Do not decide whether the reader qualifies.

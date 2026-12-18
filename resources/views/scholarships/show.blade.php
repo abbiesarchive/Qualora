@@ -2,7 +2,7 @@
     <x-slot name="title">{{ $scholarship->name }}</x-slot>
     <div data-live-page="scholarship" data-scholarship-id="{{ $scholarship->id }}" hidden></div>
 
-    <div x-data="{ openTrackModal: false }" class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
+    <div x-data="{ openTrackModal: @js($errors->hasAny(['status', 'applied_at', 'registration_number', 'notes'])) }" class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
         {{-- Flash Status Message --}}
         @if (session('status'))
             <div class="mb-6 rounded-2xl bg-sage-50 border border-sage-200 p-4 text-sm font-medium text-sage-900 flex items-center justify-between">
@@ -512,9 +512,11 @@
                                 type="date"
                                 name="applied_at"
                                 value="{{ old('applied_at', $userApplication?->applied_at?->format('Y-m-d') ?? today()->format('Y-m-d')) }}"
+                                max="{{ today()->format('Y-m-d') }}"
                                 class="w-full rounded-xl border-cream-dark text-sm focus:border-brand-500 focus:ring-brand-500"
                                 required
                             >
+                            <x-input-error class="mt-1" :messages="$errors->get('applied_at')" />
                         </div>
 
                         <div>
@@ -524,8 +526,10 @@
                                 name="registration_number"
                                 placeholder="{{ __('e.g. BU-2026-98124') }}"
                                 value="{{ old('registration_number', $userApplication?->registration_number ?? '') }}"
+                                maxlength="100"
                                 class="w-full rounded-xl border-cream-dark text-sm focus:border-brand-500 focus:ring-brand-500"
                             >
+                            <x-input-error class="mt-1" :messages="$errors->get('registration_number')" />
                         </div>
 
                         <div>
@@ -533,9 +537,11 @@
                             <textarea
                                 name="notes"
                                 rows="3"
+                                maxlength="1000"
                                 placeholder="{{ __('e.g. Registered with my university email; interview scheduled for Dec 15 at 10 AM via Zoom.') }}"
                                 class="w-full rounded-xl border-cream-dark text-sm focus:border-brand-500 focus:ring-brand-500"
                             >{{ old('notes', $userApplication?->notes ?? '') }}</textarea>
+                            <x-input-error class="mt-1" :messages="$errors->get('notes')" />
                         </div>
 
                         <div class="pt-3 flex items-center justify-end gap-2 border-t border-cream-dark">

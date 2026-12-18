@@ -48,7 +48,7 @@
                     </div>
                     <a href="{{ route('profile.edit') }}"
                         class="inline-flex shrink-0 items-center justify-center self-start px-5 py-2.5 bg-aura-gradient rounded-full font-semibold text-sm text-white shadow-sm shadow-brand-500/30 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:ring-offset-white sm:self-center">
-                        {{ $hasProfile ? __('Update my skills') : __('Add my skills') }}
+                        {{ $hasProfile ? __('Update my profile') : __('Add my details') }}
                     </a>
                 </div>
             @else
@@ -56,7 +56,7 @@
                     <p class="text-sm text-sage-800">{{ __('All set. Nothing is missing.') }}</p>
                     <a href="{{ route('profile.edit') }}"
                     class="inline-flex items-center justify-center px-5 py-2.5 bg-aura-gradient rounded-full font-semibold text-sm text-white shadow-sm shadow-brand-500/30 hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:ring-offset-white">
-                        {{ $hasProfile ? __('Update my skills') : __('Add my skills') }}
+                        {{ $hasProfile ? __('Update my profile') : __('Add my details') }}
                     </a>
                 </div>
             @endif
@@ -79,6 +79,53 @@
                 <p class="font-display text-4xl font-semibold text-clay-700">{{ $applicationCounts['rejected'] }}</p>
             </section>
         </div>
+    </div>
+
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+        {{-- Top matches (statuses come from EligibilityService, same as the results page) --}}
+        <section class="rounded-2xl bg-white ring-1 ring-cream-dark p-5 shadow-sm" aria-labelledby="matches-heading">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="matches-heading" class="font-display text-xl font-semibold text-ink">{{ __('Your top matches') }}</h2>
+                <a href="{{ route('scholarships.index') }}" class="text-sm font-semibold text-brand-700 hover:text-brand-800">{{ __('See all scholarships') }} &rarr;</a>
+            </div>
+
+            @if (! $hasProfile)
+                <p class="mt-3 text-sm text-ink-soft">{{ __('Add a few details to your profile and we will show the scholarships that fit you best here.') }}</p>
+            @elseif ($topMatches->isEmpty())
+                <p class="mt-3 text-sm text-ink-soft">{{ __('No open scholarships fit your profile yet. Browse the full list to see what could change that.') }}</p>
+            @else
+                <ul class="mt-3 divide-y divide-cream-dark">
+                    @foreach ($topMatches as $row)
+                        @php
+                            $s = $row['scholarship'];
+                            $eligible = $row['result']['status'] === 'eligible';
+                            $nearMiss = collect($row['result']['checks'])->firstWhere('passed', false);
+                        @endphp
+                        <li class="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                                <a href="{{ route('scholarships.show', $s) }}" class="font-semibold text-ink hover:text-brand-700">{{ $s->name }}</a>
+                                <p class="text-xs text-ink-soft">
+                                    {{ $s->provider }}
+                                    @if ($s->deadline)
+                                        · {{ __('Deadline') }} {{ $s->deadline->translatedFormat('j M Y') }}
+                                    @endif
+                                    @if ($row['preference']['percent'] !== null)
+                                        · {{ __(':percent% match', ['percent' => $row['preference']['percent']]) }}
+                                    @endif
+                                </p>
+                                @if ($nearMiss)
+                                    <p class="mt-1 text-xs text-glow-700">{{ $nearMiss['detail'] }}</p>
+                                @endif
+                            </div>
+                            <span class="shrink-0 self-start sm:self-center rounded-full px-3 py-1 text-xs font-semibold {{ $eligible ? 'bg-sage-100 text-sage-800' : 'bg-glow-100 text-glow-700' }}">
+                                {{ $eligible ? __('You may be eligible') : __('Almost there') }}
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="mt-2 text-xs text-ink-soft">{{ __('Always verify on the official site, this is not a guarantee.') }}</p>
+            @endif
+        </section>
     </div>
 
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
