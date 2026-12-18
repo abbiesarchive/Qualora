@@ -222,8 +222,9 @@ class ScholarshipListTest extends TestCase
         $this->createScholarship(['name' => 'Abroad Grant', 'min_gpa' => 3.0, 'study_countries' => ['Japan'], 'deadline' => today()->addDays(3)]);
         $this->createScholarship(['name' => 'Home Grant', 'min_gpa' => 3.0, 'study_countries' => ['Indonesia'], 'deadline' => today()->addDays(30)]);
 
+        // filtered=1: the full list (as after "Clear filters"), so the preference filter does not hide Abroad.
         $this->actingAs($user)
-            ->get(route('scholarships.index'))
+            ->get(route('scholarships.index', ['filtered' => 1]))
             ->assertOk()
             // Home and Gap (any country) both fit 100%; Home is eligible so it leads. Abroad fits 0%.
             ->assertSeeInOrder(['Home Grant', 'Gap Grant', 'Abroad Grant'])
@@ -329,5 +330,81 @@ class ScholarshipListTest extends TestCase
 
         $this->actingAs($user)->get('/scholarships?search=%25')
             ->assertViewHas('results', fn ($results) => $names($results) === []);
+    }
+
+    public function test_where_you_want_to_study_starts_from_the_students_preferred_locations(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create([])->studyPlan()->create(['preferred_countries' => ['Europe']]);
+
+        $this->createScholarship(['name' => 'UK Grant', 'study_countries' => ['United Kingdom'], 'deadline' => today()->addDays(10)]);
+        $this->createScholarship(['name' => 'Japan Grant', 'study_countries' => ['Japan'], 'deadline' => today()->addDays(10)]);
+        $this->createScholarship(['name' => 'Anywhere Grant', 'deadline' => today()->addDays(10)]);
+
+        $this->actingAs($user)->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertViewHas('selectedRegions', ['Europe'])
+            ->assertViewHas('regionsFromProfile', true)
+            ->assertSee('Picked from your study preferences')
+            // "Any country" scholarships fit every location.
+            ->assertViewHas('results', fn ($results) => $this->names($results) === ['Anywhere Grant', 'UK Grant']);
+    }
+
+    public function test_the_students_own_region_choice_and_clearing_replace_their_preferences(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create([])->studyPlan()->create(['preferred_countries' => ['Europe']]);
+
+        $this->createScholarship(['name' => 'UK Grant', 'study_countries' => ['United Kingdom'], 'deadline' => today()->addDays(10)]);
+        $this->createScholarship(['name' => 'Japan Grant', 'study_countries' => ['Japan'], 'deadline' => today()->addDays(10)]);
+        $this->createScholarship(['name' => 'Home Grant', 'study_countries' => ['Indonesia'], 'deadline' => today()->addDays(10)]);
+
+        $this->actingAs($user)->get(route('scholarships.index', ['filtered' => 1, 'regions' => ['Asia (outside Indonesia)']]))
+            ->assertOk()
+            ->assertViewHas('regionsFromProfile', false)
+            ->assertViewHas('results', fn ($results) => $this->names($results) === ['Japan Grant']);
+
+        // All boxes unticked (the form still sends filtered=1): every scholarship is shown.
+        $this->get(route('scholarships.index', ['filtered' => 1]))
+            ->assertOk()
+            ->assertViewHas('selectedRegions', [])
+            ->assertViewHas('results', fn ($results) => $this->names($results) === ['Home Grant', 'Japan Grant', 'UK Grant']);
+    }
+
+    public function test_preferences_do_not_filter_the_saved_list_or_open_to_anywhere_students(): void
+    {
+        $user = User::factory()->create();
+        $plan = $user->profile()->create([])->studyPlan()->create(['preferred_countries' => ['Europe']]);
+        $japan = $this->createScholarship(['name' => 'Japan Grant', 'study_countries' => ['Japan'], 'deadline' => today()->addDays(10)]);
+        $user->savedScholarships()->create(['scholarship_id' => $japan->id]);
+
+        $this->actingAs($user)->get(route('scholarships.index', ['view' => 'saved']))
+            ->assertOk()
+            ->assertViewHas('results', fn ($results) => $this->names($results) === ['Japan Grant']);
+
+        $plan->update(['preferred_countries' => ['Europe', 'Open to anywhere']]);
+        $this->actingAs($user->fresh())->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertViewHas('selectedRegions', [])
+            ->assertViewHas('results', fn ($results) => $this->names($results) === ['Japan Grant']);
+    }
+
+    public function test_cards_show_whether_funding_is_full_or_partial(): void
+    {
+        $user = User::factory()->create();
+        $this->createScholarship(['name' => 'Partial Grant', 'scholarship_type' => 'partial', 'deadline' => today()->addDays(10)]);
+
+        $this->actingAs($user)->get(route('scholarships.index'))
+            ->assertOk()
+            ->assertSee('Partial funding');
+    }
+
+    /** @return list<string> result names, sorted */
+    private function names($results): array
+    {
+        $names = collect($results->items())->map(fn ($item) => $item['scholarship']->name)->all();
+        sort($names);
+
+        return $names;
     }
 }

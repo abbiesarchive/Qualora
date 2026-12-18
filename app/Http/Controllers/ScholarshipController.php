@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Scholarship;
 use App\Models\ScholarshipStudyRequirement;
+use App\Models\UserStudyPlan;
 use App\Services\EligibilityService;
 use App\Services\FitNoteService;
+use App\Services\PreferenceMatchService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
@@ -15,7 +17,7 @@ class ScholarshipController extends Controller
 {
     private const PER_PAGE = 9;
 
-    public function index(Request $request, EligibilityService $eligibilityService): View
+    public function index(Request $request, EligibilityService $eligibilityService, PreferenceMatchService $preferences): View
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -25,6 +27,10 @@ class ScholarshipController extends Controller
             'countries' => ['nullable', 'array'],
             'countries.*' => ['required', 'string', 'max:100'],
             'location' => ['nullable', 'in:domestic,abroad'],
+            'regions' => ['nullable', 'array'],
+            'regions.*' => ['required', 'string', Rule::in(self::studyRegions())],
+            // Set by the filter form: the student chose the filters, so their profile is not applied.
+            'filtered' => ['nullable', 'boolean'],
             'view' => ['nullable', 'in:all,saved'],
             'sort' => ['nullable', Rule::in(EligibilityService::SORTS)],
         ]);
@@ -34,6 +40,19 @@ class ScholarshipController extends Controller
             $selectedCountries[] = $filters['country'];
         }
         $selectedCountries = array_values(array_unique($selectedCountries));
+
+        // "Where you want to study" starts from the student's study preferences on a fresh visit
+        // to the full list. Once they use the filters (or clear them), their own choice wins.
+        $profile = $request->user()->profile?->loadMissing('languages', 'studyPlan');
+        $selectedRegions = array_values(array_unique($filters['regions'] ?? []));
+        $regionsFromProfile = false;
+        if (! $request->has('regions') && ! $request->boolean('filtered') && ($filters['view'] ?? 'all') !== 'saved') {
+            $preferred = array_values(array_intersect((array) ($profile?->studyPlan?->preferred_countries ?? []), UserStudyPlan::LOCATIONS));
+            if ($preferred !== [] && ! in_array('Open to anywhere', $preferred, true)) {
+                $selectedRegions = $preferred;
+                $regionsFromProfile = true;
+            }
+        }
 
         $countries = array_values(array_unique(array_merge(
             config('countries', []),
@@ -90,6 +109,9 @@ class ScholarshipController extends Controller
             ->when($selectedCountries !== [], fn ($list) => $list->filter(
                 fn (Scholarship $s) => collect($selectedCountries)->contains(fn (string $c) => $s->offersCountry($c)),
             ))
+            ->when($selectedRegions !== [], fn ($list) => $list->filter(
+                fn (Scholarship $s) => $preferences->offersRegion($s, $selectedRegions),
+            ))
             ->when($filters['location'] ?? null, fn ($list, string $location) => $list->filter(
                 fn (Scholarship $s) => $location === 'abroad'
                     ? $s->anyCountry() || array_diff($s->countries(), ['Indonesia']) !== []
@@ -99,7 +121,6 @@ class ScholarshipController extends Controller
 
         // Ranking needs every result's eligibility and preference fit, so it runs
         // in PHP on the filtered list and the page is cut afterwards.
-        $profile = $request->user()->profile?->loadMissing('languages', 'studyPlan');
         $sort = $filters['sort'] ?? 'best';
         $ranked = $eligibilityService->rank($profile, $scholarships, $sort);
 
@@ -119,9 +140,18 @@ class ScholarshipController extends Controller
             'hasPreferences' => $profile?->studyPlan !== null && array_filter($profile->studyPlan->only(['study_field_categories', 'preferred_countries', 'preferred_funding'])) !== [],
             'filters' => $filters,
             'selectedCountries' => $selectedCountries,
+            'regions' => self::studyRegions(),
+            'selectedRegions' => $selectedRegions,
+            'regionsFromProfile' => $regionsFromProfile,
             'countries' => $countries,
             'closingSoon' => $closingSoon,
         ]);
+    }
+
+    /** @return list<string> the profile's study locations, without "Open to anywhere" (that is no filter) */
+    private static function studyRegions(): array
+    {
+        return array_values(array_diff(UserStudyPlan::LOCATIONS, ['Open to anywhere']));
     }
 
     public function show(Request $request, Scholarship $scholarship, EligibilityService $eligibilityService, FitNoteService $fitNotes): View

@@ -119,10 +119,8 @@ class PreferenceMatchService
             return $this->item('location', $label, true, __('You choose the country, so it can match :place.', ['place' => $this->labels($wanted)]));
         }
 
-        $countries = $s->countries();
-        $offered = array_map(fn (string $c) => mb_strtolower($c) === 'indonesia' ? 'Indonesia' : $this->regionOf($c), $countries);
-        $fits = array_intersect($wanted, $offered) !== [];
-        $where = implode(', ', $countries);
+        $fits = $this->offersRegion($s, $wanted);
+        $where = implode(', ', $s->countries());
 
         return $this->item('location', $label, $fits, $fits
             ? __('Study in :countries, as you prefer.', ['countries' => $where])
@@ -169,6 +167,41 @@ class PreferenceMatchService
     private function inList(string $value, array $list): bool
     {
         return in_array(mb_strtolower($value), array_map('mb_strtolower', $list), true);
+    }
+
+    /**
+     * Study locations (the profile's region choices) the scholarship can be used in.
+     * Null means any country: the student chooses, so every location fits.
+     *
+     * @return list<string>|null
+     */
+    public function regionsOf(Scholarship $s): ?array
+    {
+        if ($s->anyCountry()) {
+            return null;
+        }
+
+        return array_values(array_unique(array_filter(array_map(
+            fn (string $c) => mb_strtolower($c) === 'indonesia' ? 'Indonesia' : $this->regionOf($c),
+            $s->countries(),
+        ))));
+    }
+
+    /**
+     * True when the scholarship can be used in at least one of $regions.
+     * Used by the scholarship list's "Where you want to study" filter and the location match.
+     *
+     * @param  list<string>  $regions
+     */
+    public function offersRegion(Scholarship $s, array $regions): bool
+    {
+        if (in_array('Open to anywhere', $regions, true)) {
+            return true;
+        }
+
+        $offered = $this->regionsOf($s);
+
+        return $offered === null || array_intersect($regions, $offered) !== [];
     }
 
     private function regionOf(string $country): ?string

@@ -90,6 +90,8 @@
         <div class="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <form id="scholarship-filter-form" method="GET" action="{{ route('scholarships.index') }}" class="h-fit self-start rounded-2xl bg-white ring-1 ring-cream-dark p-4 sm:p-5 lg:sticky lg:top-20">
             <input type="hidden" name="view" value="{{ $filters['view'] ?? 'all' }}">
+            {{-- The student is choosing filters now, so their profile's study locations are no longer applied. --}}
+            <input type="hidden" name="filtered" value="1">
             <div class="space-y-4">
                 <label class="block">
                     <span class="block text-sm font-medium text-ink mb-1">{{ __('Scholarship type') }}</span>
@@ -99,6 +101,24 @@
                         <option value="partial" @selected(($filters['type'] ?? '') === 'partial')>{{ __('Partial') }}</option>
                     </select>
                 </label>
+
+                <fieldset>
+                    <legend class="mb-1 block text-sm font-medium text-ink">{{ __('Where you want to study') }}</legend>
+                    <div class="space-y-1.5">
+                        @foreach ($regions as $region)
+                            <label class="flex items-center gap-2 text-sm text-ink">
+                                <input type="checkbox" name="regions[]" value="{{ $region }}"
+                                    @checked(in_array($region, $selectedRegions, true))
+                                    x-data @change="$el.form.requestSubmit()"
+                                    class="rounded border-cream-dark text-brand-600 focus:ring-brand-500">
+                                {{ __($region) }}
+                            </label>
+                        @endforeach
+                    </div>
+                    @if ($regionsFromProfile)
+                        <p class="mt-1.5 text-xs text-ink-soft">{{ __('Picked from your study preferences. Untick them to see more scholarships.') }}</p>
+                    @endif
+                </fieldset>
 
                 <div
                     x-data="{
@@ -115,7 +135,7 @@
                         },
                     }"
                 >
-                    <label for="country-search" class="mb-1 block text-sm font-medium text-ink">{{ __('Country') }}</label>
+                    <label for="country-search" class="mb-1 block text-sm font-medium text-ink">{{ __('Specific country') }}</label>
                     <div class="relative">
                         <div class="flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-cream-dark bg-white px-3 py-2 focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500">
                             <template x-for="selectedCountry in selectedCountries" :key="selectedCountry">
@@ -176,8 +196,8 @@
                         {{ __('Apply filters') }}
                     </button>
                 </noscript>
-                @if (! empty($filters['search']) || ! empty($filters['type']) || ! empty($selectedCountries) || ! empty($filters['location']))
-                    <a href="{{ route('scholarships.index', ($filters['view'] ?? 'all') === 'saved' ? ['view' => 'saved'] : []) }}" class="text-sm font-semibold text-brand-700 hover:text-brand-900">{{ __('Clear filters') }}</a>
+                @if (! empty($filters['search']) || ! empty($filters['type']) || ! empty($selectedCountries) || ! empty($selectedRegions) || ! empty($filters['location']))
+                    <a href="{{ route('scholarships.index', ['view' => $filters['view'] ?? 'all', 'filtered' => 1]) }}" class="text-sm font-semibold text-brand-700 hover:text-brand-900">{{ __('Clear filters') }}</a>
                 @endif
             </div>
         </form>
@@ -237,6 +257,9 @@
                                         @endif
                                         @if ($scholarship->scholarship_category)
                                             · {{ __($scholarship->scholarship_category) }}
+                                        @endif
+                                        @if ($scholarship->scholarship_type)
+                                            · {{ $scholarship->scholarship_type === 'full' ? __('Full funding') : __('Partial funding') }}
                                         @endif
                                     </p>
                                 </div>
