@@ -44,12 +44,18 @@ function userIsBusy(main) {
         .some((el) => el.getClientRects().length > 0);
     if (openDialog) return true;
 
-    return [...main.querySelectorAll('input, textarea, select')].some((el) => {
-        if (el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
-        if (el.tagName === 'SELECT') return [...el.options].some((o) => o.selected !== o.defaultSelected);
-        if (el.type === 'hidden' || el.type === 'file') return false;
-        return el.value !== el.defaultValue;
-    });
+    // Only fields the student really changed count. Comparing value with defaultValue misfires on
+    // selects with no `selected` option and on fields Alpine fills in, which made every page "busy".
+    return main.querySelector('[data-live-dirty]') !== null;
+}
+
+// Mark fields the student changed by hand (trusted events only, not Alpine or scripts).
+for (const type of ['input', 'change']) {
+    document.addEventListener(type, (event) => {
+        if (event.isTrusted && event.target instanceof Element && event.target.matches('input, textarea, select')) {
+            event.target.dataset.liveDirty = '1';
+        }
+    }, true);
 }
 
 async function refreshMain() {

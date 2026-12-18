@@ -10,7 +10,7 @@
                      the browser gets a short-lived token from realtime.token (never the JWT secret). --}}
                 <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
                 <meta name="supabase-publishable-key" content="{{ config('services.supabase.publishable_key') }}">
-                <meta name="realtime-token-url" content="{{ route('realtime.token') }}">
+                <meta name="realtime-token-url" content="{{ route('realtime.token', absolute: false) }}">
                 <meta name="realtime-user-id" content="{{ auth()->id() }}">
             @endif
         @endauth
