@@ -1,6 +1,6 @@
 # Qualora
 
-Qualora is a scholarship discovery and application tracking platform for enrolled S1 students. Students can explore verified scholarships, evaluate their eligibility against criteria, prepare required documents, and track their applications after applying on the official publisher website with deadline & announcement countdowns.
+Qualora is a scholarship discovery, eligibility matching, and application tracking platform for students (supporting S1 and postgraduate scholarship tracks). Students can explore verified scholarships, evaluate their eligibility and preference fit against requirements, get AI-powered explanations and profile extraction, prepare required documents, and track external applications with deadline & announcement countdowns.
 
 ALP Cloud Computing, Team 9.
 
@@ -16,16 +16,18 @@ ALP Cloud Computing, Team 9.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Registration, login, email verification (Laravel Breeze) | Completed | Dashboard, scholarship exploration, and application tracking require a verified email. |
-| Student Profile & Sub-tables | Completed | Core personal & academic data in `profiles` (GPA, semester, major, faculty, age, campus, accreditation, financial need), plus dedicated sub-tables for `user_study_plans`, `user_language`, and `user_experiences`. Users can delete their own account. |
-| Scholarship Catalog & Browsing | Completed | Search by name or provider, filter by status and type (full/partial), pagination. Redesigned with consistent bottom-aligned dual buttons, status pills, and countdowns. |
-| Scholarship Detail Page & Hero Card | Completed | Redesigned according to team design layout: top status pills, bookmark ribbon, big countdown highlight, two-column dates (Deadline & Announcement), and direct external portal link. Includes interactive document checklist and selection stepper timeline. |
+| Registration, login, email verification (Laravel Breeze) | Completed | Dashboard, scholarship exploration, AI tools, and application tracking require a verified email. |
+| Student Profile, Account & Sub-tables | Completed | Personal & academic data in `profiles` (GPA, semester, major, faculty, age, campus, accreditation, financial need, postgraduate fields), dedicated `/account` settings, plus sub-tables for `user_study_plans` (multi-select preferences), `user_language`, and `user_experiences`. |
+| Scholarship Catalog & Browsing | Completed | Search by name or provider, filter by status, funding type, and saved view, with pagination, status pills, and countdowns. |
+| Scholarship Detail Page & Hero Card | Completed | Top status pills, bookmark toggle, countdown highlight, Deadline & Announcement dates, external portal link, interactive document checklist, and selection stepper timeline. |
 | Bookmark / Saved Scholarships | Completed | Quick save/unsave toggle, with saved filter available on the scholarship catalog and dashboard. |
-| External Application Tracker & Monitoring | Completed | Dedicated tracker (`/my-applications`) and dashboard widget. Users can log external submissions, update stages (`preparing`, `submitted`, `interview`, `accepted`, `rejected`), track announcement dates, and add registration numbers & personal notes. |
-| Eligibility Check & Rule Evaluation | Completed (Initial Engine) | Dynamic comparison on scholarship detail page: compares user profile (GPA, semester, age, financial need, accreditation) against scholarship requirements with visual pass/fail/unknown status badges. |
-| Admin Scholarship Management | Completed | Admin dashboard to create, view, edit, and archive scholarships, protected by admin middleware. |
-| AI Integration (Google Gemini) | Planned | Free-text / CV profile parsing, AI scholarship explanation & checklist generator, and admin automated link ingestion. |
-| Advanced Standalone Scoring Engine | Planned | Extended scoring and match percentage breakdown (`EligibilityService`). |
+| External Application Tracker & Monitoring | Completed | Dashboard tracker and `POST /scholarships/{scholarship}/apply-track` + `PATCH/DELETE /my-applications/{application}`. Users can log external submissions, update stages (`preparing`, `submitted`, `interview`, `accepted`, `rejected`), track announcement dates, and add registration numbers & notes. |
+| Eligibility & Preference Matching Engine | Completed | Standalone `EligibilityService` and `PreferenceMatchService` comparing user profile, study plans, and language certificates against scholarship requirements (with pass/fail/unknown indicators). |
+| AI Integration (Google Gemini) | Completed | Server-side `GeminiService` powering free-text/CV profile extraction (`/ai/extract-profile`, `/ai/suggestions`), scholarship explanations (`/ai/explain`), experience fit notes (`/ai/fit-note` cached in `ai_fit_notes`), and admin scholarship extraction (`/admin/ai/extract-scholarships`). |
+| Admin Scholarship Management & Import | Completed | Admin CRUD (`/admin/scholarships`), URL/text import (`/admin/scholarships/import`), and AI-assisted extraction into structured scholarship forms, protected by `admin` middleware. |
+| Automated Scholarship Discovery (Drafts) | Completed | CLI crawler (`php artisan scholarships:discover`) respecting `robots.txt` (`DISCOVERY_ENABLED=true`) that saves found pages to `scholarship_drafts` for admin review at `/admin/scholarship-drafts`. |
+| Supabase Realtime Live Updates | Completed | Short-lived JWT token endpoint (`/realtime/token` via `SupabaseRealtimeToken`) and `@supabase/supabase-js` client for Postgres Changes updates. |
+| Multi-language Support (`en` / `id`) | Completed | Language switcher (`POST /language` via `LocaleController`) with English and Indonesian (`lang/id`, `lang/id.json`) translations. |
 
 ## Architecture & Database Schema (Supabase PostgreSQL)
 
@@ -34,33 +36,35 @@ Qualora utilizes a normalized, relational domain model on Supabase PostgreSQL:
 ```
 ├── 1. USER DOMAIN
 │   ├── users (Authentication, role is_admin)
-│   ├── profiles (Personal & academic info: GPA, semester, faculty, accreditation, etc.)
-│   ├── user_study_plans (Desired major, study field, preferred destination)
+│   ├── profiles (Personal & academic info: GPA, semester, faculty, accreditation, postgraduate fields, etc.)
+│   ├── user_study_plans (Desired majors, study fields, preferred destinations & funding)
 │   ├── user_language (Language proficiency, certificate type & score)
 │   └── user_experiences (Organizational & work experience history)
 │
 ├── 2. SCHOLARSHIP DOMAIN
-│   ├── scholarships (Core info, provider, official_url, application_link, deadline, announcement_date)
-│   ├── scholarship_eligibilities (GPA, semester range, age limits, financial need, accreditation requirements)
+│   ├── scholarships (Core info, provider, contact info, official_url, application_link, deadline, announcement_date)
+│   ├── scholarship_eligibilities (GPA, semester range, age limits, financial need, accreditation, postgraduate requirements)
 │   ├── scholarship_study_requirements (Eligible majors, study field categories, study modes)
-│   ├── scholarship_language_requirements (Required language, certificate type & minimum score)
+│   ├── scholarship_language_requirements (Required languages, accepted certificate types & minimum scores)
 │   ├── scholarship_benefits (Tuition, living allowance, mentorship, book allowance)
 │   ├── scholarship_documents (Required documents, descriptions, and template URLs)
-│   └── scholarship_selections (Stage names, order, and estimated dates for selection timeline)
+│   ├── scholarship_selections (Stage names, order, and estimated dates for selection timeline)
+│   └── scholarship_drafts (AI-discovered scholarship candidates pending admin review)
 │
-└── 3. INTERACTION & TRACKING DOMAIN
+└── 3. INTERACTION, TRACKING & AI DOMAIN
     ├── saved_scholarships (User wishlists/bookmarks)
-    └── user_applications (Application status tracker, submission date, registration number, notes)
+    ├── user_applications (Application status tracker, submission date, registration number, notes)
+    └── ai_fit_notes (Cached AI-generated notes linking student experience to scholarship requirements)
 ```
 
 ## Tech Stack
 
-- **Frontend:** Laravel Blade Templates, Tailwind CSS, Alpine.js (Vite asset pipeline)
-- **Backend:** PHP 8.4+ and Laravel 11/13 (MVC Architecture)
+- **Frontend:** Laravel Blade Templates, Tailwind CSS, Alpine.js, `@supabase/supabase-js` (Vite asset pipeline)
+- **Backend:** PHP 8.3+ and Laravel 13 (MVC Architecture)
 - **Authentication:** Laravel Breeze
-- **Database:** Supabase (Managed PostgreSQL) connected via Laravel Eloquent ORM
-- **Testing:** PHPUnit (52/52 automated unit & feature tests passing)
-- **Planned Deployment:** Google Gemini API (gemini-2.5-flash via server-side HTTP Client), Domainesia Hosting
+- **Database & Realtime:** Supabase (Managed PostgreSQL + Realtime Postgres Changes) via Laravel Eloquent ORM
+- **AI Integration:** Google Gemini API (`GeminiService`, default `gemini-3.5-flash-lite` via server-side HTTP Client)
+- **Testing & Code Style:** PHPUnit 12 & Laravel Pint
 
 ## Getting Started
 
@@ -77,30 +81,56 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-### Database Configuration
+### Environment Configuration
 
-Edit your `.env` file to connect to the team's Supabase PostgreSQL instance:
+Edit your `.env` file based on `.env.example`:
+
+#### Database (Supabase PostgreSQL)
 
 ```env
 DB_CONNECTION=pgsql
-DB_HOST=<supabase-pooler-host>
+DB_HOST=YOUR_SUPABASE_DB_HOST
 DB_PORT=5432
 DB_DATABASE=postgres
-DB_USERNAME=<supabase-user>
-DB_PASSWORD=<supabase-password>
+DB_USERNAME=postgres
+DB_PASSWORD=
 DB_SSLMODE=require
+```
+
+#### Google Gemini AI (Server-side only)
+
+```env
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+#### Supabase Realtime (Optional — leave empty to disable live updates)
+
+```env
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_JWT_SECRET=
+SUPABASE_JWT_KID=
+```
+
+#### Admin Discovery & Mail
+
+```env
+APP_TIMEZONE=Asia/Jakarta
+DISCOVERY_ENABLED=false
+MAIL_MAILER=log   # Local dev writes emails to storage/logs/laravel.log; use smtp in production
 ```
 
 ### Running the Application
 
-Run the application in two terminal tabs:
+Run the application in two terminal tabs (or `composer run dev`):
 
 ```bash
 php artisan serve   # http://127.0.0.1:8000
 npm run dev         # Compiles Tailwind CSS & Alpine.js
 ```
 
-### Seeders & Sample Data
+### Seeders & Commands
 
 To populate sample scholarships with complete eligibility, benefits, documents, and selection stages:
 
@@ -114,16 +144,22 @@ To create the default admin account (`admin01@gmail.com`):
 php artisan db:seed --class=AdminUserSeeder
 ```
 
+To run the scholarship discovery crawler locally (requires `DISCOVERY_ENABLED=true` and `GEMINI_API_KEY`):
+
+```bash
+php artisan scholarships:discover <url> --max-pages=25 --depth=2
+```
+
 ### Running Automated Tests
 
-Qualora runs automated tests on an in-memory SQLite database to ensure the Supabase production database is never touched during testing:
+Qualora runs automated tests on an in-memory SQLite database (configured in `phpunit.xml`) to ensure the Supabase production database is never touched during testing:
 
 ```bash
 php artisan test
 vendor/bin/pint --test   # code style check; run `vendor/bin/pint` to fix
 ```
 
-Currently, **52/52 tests are passing**, covering Authentication, Profile Management, Scholarship Catalog & Details, Admin Controls, and the Application Tracker.
+The test suite includes Unit and Feature tests covering Authentication, Profile & Sub-tables, Scholarship Catalog & Matching (`EligibilityService`, `PreferenceMatchService`), AI endpoints & `GeminiService`, Admin & Discovery workflows, Supabase Realtime tokens, Localization, and the Application Tracker.
 
 ## Important Notes for the Team
 
